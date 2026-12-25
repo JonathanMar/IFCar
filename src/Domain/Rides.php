@@ -28,12 +28,11 @@ final readonly class Rides
         string $notes = '',
     ): int {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO rides (driver_id, origin, destination, search_text, departs_at, seats, car, notes, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
+            'INSERT INTO rides (driver_id, origin, destination, departs_at, seats, car, notes, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id',
         );
         $stmt->execute([
-            $driverId, $origin, $destination, self::normalize("$origin $destination"),
-            $departsAt->format('Y-m-d H:i:s'), $seats, $car, $notes, self::now(),
+            $driverId, $origin, $destination, $departsAt->format('Y-m-d H:i:s'), $seats, $car, $notes, self::now(),
         ]);
         $id = (int) $stmt->fetchColumn();
         $stmt->closeCursor();
@@ -51,13 +50,22 @@ final readonly class Rides
      *
      * @return list<Ride>
      */
-    public function upcoming(string $text = '', string $date = '', int $page = 1, int $limit = self::PER_PAGE + 1): array
-    {
+    public function upcoming(
+        string $from = '',
+        string $to = '',
+        string $date = '',
+        int $page = 1,
+        int $limit = self::PER_PAGE + 1,
+    ): array {
         $sql = self::SELECT . "WHERE r.status = 'active' AND r.departs_at > ?";
         $params = [self::now()];
-        foreach (array_slice(preg_split('/\s+/', self::normalize($text), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 6) as $word) {
-            $sql .= " AND r.search_text LIKE ? ESCAPE '!'";
-            $params[] = '%' . strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        if ($from !== '') {
+            $sql .= ' AND r.origin = ?';
+            $params[] = $from;
+        }
+        if ($to !== '') {
+            $sql .= ' AND r.destination = ?';
+            $params[] = $to;
         }
         if ($date !== '') {
             $sql .= ' AND r.departs_at BETWEEN ? AND ?';
@@ -151,16 +159,6 @@ final readonly class Rides
         if ($stmt->rowCount() !== 1) {
             throw new DomainException('Esta carona não pode mais ser cancelada.');
         }
-    }
-
-    /** Minúsculas e sem acento, para "pocos" encontrar "Poços". */
-    public static function normalize(string $text): string
-    {
-        return strtr(mb_strtolower($text), [
-            'á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a', 'é' => 'e', 'è' => 'e', 'ê' => 'e',
-            'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o',
-            'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ç' => 'c', 'ñ' => 'n',
-        ]);
     }
 
     private static function now(): string

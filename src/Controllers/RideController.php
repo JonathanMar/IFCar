@@ -7,6 +7,7 @@ namespace IFCar\Controllers;
 use DateTimeImmutable;
 use IFCar\App;
 use IFCar\Domain\DemoData;
+use IFCar\Domain\Places;
 use IFCar\Domain\Ride;
 use IFCar\Domain\Rides;
 use IFCar\Domain\Users;
@@ -39,39 +40,43 @@ final readonly class RideController extends Controller
     public function index(Request $request): Response
     {
         $this->refillDemo();
-        $text = mb_substr($request->query('q'), 0, 80);
+        $from = Places::exists($request->query('de')) ? $request->query('de') : '';
+        $to = Places::exists($request->query('para')) ? $request->query('para') : '';
         $date = $request->query('dia');
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
             $date = '';
         }
         $page = max(1, min(500, (int) $request->query('pagina')));
-        $rides = $this->rides->upcoming($text, $date, $page);
+        $rides = $this->rides->upcoming($from, $to, $date, $page);
 
         return $this->app->view('caronas', 'Próximas caronas', [
             'rides' => array_slice($rides, 0, Rides::PER_PAGE),
             'hasNext' => count($rides) > Rides::PER_PAGE,
-            'q' => $text, 'date' => $date, 'page' => $page,
+            'from' => $from, 'to' => $to, 'date' => $date, 'page' => $page,
         ]);
     }
 
     public function createForm(): Response
     {
-        return $this->formView(['car' => (string) $this->user()->car, 'seats' => '3']);
+        // A maioria das caronas é para daqui a pouco: sugere sair em 15 minutos, em horário redondo.
+        $soon = intdiv(time() + 15 * 60 + 299, 300) * 300;
+
+        return $this->formView([
+            'car' => (string) $this->user()->car, 'seats' => '3', 'date' => date('Y-m-d', $soon), 'time' => date('H:i', $soon),
+        ]);
     }
 
     public function create(Request $request): Response
     {
         $v = new Validator();
-        $origin = $v->text('origin', $request->post('origin'), 3, 80, 'o local de saída');
-        $destination = $v->text('destination', $request->post('destination'), 3, 80, 'o destino');
-        $car = $v->text('car', $request->post('car'), 2, 60, 'o carro');
+        $origin = $request->post('origin');
+        $destination = $request->post('destination');
+        $v->route($origin, $destination);
+        $car = $v->text('car', $request->post('car'), 2, 60, 'o veículo');
         $notes = $v->text('notes', $request->post('notes'), 0, 280, 'observações');
         $departsAt = $v->departure($request->post('date'), $request->post('time'));
         $seats = $v->seats($request->post('seats'));
-        if (!isset($v->errors['destination']) && Rides::normalize($origin) === Rides::normalize($destination)) {
-            $v->errors['destination'] = 'O destino precisa ser diferente da saída.';
-        }
         if ($v->errors !== [] || $departsAt === null) {
             return $this->formView([
                 'origin' => $origin, 'destination' => $destination, 'car' => $car, 'notes' => $notes,

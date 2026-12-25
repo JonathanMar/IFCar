@@ -22,20 +22,27 @@ final readonly class DemoData
             return;
         }
         $people = $this->people();
-        $campus = 'IFSULDEMINAS Campus Muzambinho';
+        [$gate, $food, $library, $h] = Places::CAMPUS;
+        [$center, $busStation] = Places::CITY;
+        $vet = 'Prédio da Medicina Veterinária';
         $plan = [
-            [0, $campus, 'Guaxupé, Rodoviária', '+2 hours', 4, 'Saio da guarita. Cabe mochila no porta-malas.', 3],
-            [1, $campus, 'Poços de Caldas, Centro', '+3 hours', 3, 'Paro em Botelhos se alguém precisar.', 1],
-            [2, 'Muzambinho, Praça Pedro de Alcântara', $campus, 'tomorrow 06:40', 4, 'Chego antes da primeira aula.', 2],
-            [3, 'Guaxupé, Avenida Conde Ribeiro do Valle', $campus, 'tomorrow 06:20', 2, '', 2],
-            [0, $campus, 'Monte Belo, Trevo', 'tomorrow 17:30', 4, 'Racho a gasolina com quem for.', 0],
-            [4, $campus, 'Alfenas, Terminal', '+2 days 18:10', 3, 'Volto no domingo à noite.', 1],
-            [1, 'Cabo Verde, Matriz', $campus, '+3 days 06:30', 3, '', 0],
-            [2, $campus, 'São José do Rio Pardo, Centro', '+4 days 17:45', 4, 'Sem fumar no carro, por favor.', 1],
+            [0, $gate, $food, '+15 minutes', 4, 'Passo na guarita e desço direto.', 2],
+            [1, $food, $center, '+30 minutes', 3, 'Saio logo depois de comer.', 1],
+            [2, $h, $gate, '+45 minutes', 4, '', 0],
+            [3, $center, $gate, '+80 minutes', 2, 'Espero na frente da praça.', 2],
+            [4, $library, $busStation, '+2 hours', 3, 'Dá tempo de pegar o ônibus da noite.', 1],
+            [2, $center, $h, 'tomorrow 06:40', 4, 'Chego antes da primeira aula.', 2],
+            [0, $gate, $vet, 'tomorrow 07:00', 4, '', 1],
+            [1, $food, $center, 'tomorrow 12:40', 4, 'Volto para o campus às 13:30.', 0],
+            [4, $vet, $food, 'tomorrow 11:20', 3, '', 1],
         ];
+        $known = array_map(static fn (Ride $r): string => $r->origin . $r->destination . $r->departsAt->format('c'), $rides->upcoming());
         foreach ($plan as [$driver, $from, $to, $when, $seats, $notes, $taken]) {
             $departsAt = new DateTimeImmutable($when);
-            $departsAt = $departsAt->setTime((int) $departsAt->format('G'), intdiv((int) $departsAt->format('i'), 10) * 10);
+            $departsAt = $departsAt->setTime((int) $departsAt->format('G'), intdiv((int) $departsAt->format('i'), 5) * 5);
+            if (in_array($from . $to . $departsAt->format('c'), $known, true)) {
+                continue;
+            }
             $id = $rides->create(
                 $people[$driver]->id, $from, $to, $departsAt, $seats, (string) $people[$driver]->car, $notes,
             );

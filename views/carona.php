@@ -13,7 +13,7 @@ $contato = static function (IFCar\Domain\User $p): void { ?>
         <dl class="facts">
             <div><dt>Saída</dt><dd><?= e(dia($ride->departsAt)) ?>, <?= $ride->departsAt->format('H:i') ?></dd></div>
             <div><dt>Quem dirige</dt><dd><?= e($ride->driverName) ?></dd></div>
-            <div><dt>Carro</dt><dd><?= e($ride->car) ?></dd></div>
+            <div><dt>Veículo</dt><dd><?= e($ride->car) ?></dd></div>
             <?php if ($ride->notes !== ''): ?><div><dt>Observações</dt><dd><?= e($ride->notes) ?></dd></div><?php endif ?>
         </dl>
     </div>
@@ -23,7 +23,7 @@ $contato = static function (IFCar\Domain\User $p): void { ?>
         <?php elseif (!$ride->isOpen()): ?>
         <p class="big">Esta carona já saiu</p>
         <?php else: ?>
-        <p class="big"><?= vagas($ride->seatsLeft()) ?></p><p>de <?= $ride->seats ?> no carro</p>
+        <p class="big"><?= vagas($ride->seatsLeft()) ?></p><p>de <?= $ride->seats ?> oferecidas</p>
         <?php endif ?>
 
         <?php if ($driver !== null): ?>

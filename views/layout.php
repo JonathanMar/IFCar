@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?> | IFCar</title>
-    <meta name="description" content="Caronas entre estudantes e servidores do campus. Ofereça vagas no seu carro ou encontre quem vai para o mesmo lado.">
+    <meta name="description" content="Caronas curtas dentro do campus e até o centro da cidade. Ofereça uma vaga ou encontre quem está saindo.">
     <meta name="theme-color" content="#00643c">
-    <meta property="og:title" content="IFCar: caronas para o campus">
-    <meta property="og:description" content="Ofereça vagas no seu carro ou encontre quem vai para o mesmo lado.">
+    <meta property="og:title" content="IFCar: caronas dentro do campus e até o centro">
+    <meta property="og:description" content="Ofereça uma vaga ou encontre quem está saindo.">
     <meta property="og:type" content="website">
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>

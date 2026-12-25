@@ -54,7 +54,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         return $this->users->create($name, bin2hex(random_bytes(5)) . '@example.com', 'senha-segura', $phone, 'Gol branco');
     }
 
-    protected function ride(int $driver, int $seats = 2, string $from = 'Campus', string $to = 'Poços de Caldas', string $when = '+1 day'): int
+    protected function ride(int $driver, int $seats = 2, string $from = 'Guarita', string $to = 'Rodoviária', string $when = '+1 day'): int
     {
         return $this->rides->create($driver, $from, $to, new DateTimeImmutable($when), $seats, 'Gol branco');
     }

@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS rides (
     driver_id   BIGINT       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     origin      VARCHAR(80)  NOT NULL,
     destination VARCHAR(80)  NOT NULL,
-    search_text VARCHAR(200) NOT NULL,
     departs_at  TIMESTAMP    NOT NULL,
     car         VARCHAR(60)  NOT NULL,
     notes       VARCHAR(280) NOT NULL DEFAULT '',

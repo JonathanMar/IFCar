@@ -5,7 +5,7 @@
         <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
         <?php $campo('name', 'Nome', $old, $errors, ['autocomplete' => 'name', 'required' => true, 'minlength' => 3, 'maxlength' => 80]) ?>
         <?php $campo('phone', 'WhatsApp (opcional)', $old, $errors, ['type' => 'tel', 'autocomplete' => 'tel-national', 'maxlength' => 20], 'Só quem divide a carona com você vê este número.') ?>
-        <?php $campo('car', 'Carro (opcional)', $old, $errors, ['maxlength' => 60], 'Já vem preenchido quando você oferece uma carona.') ?>
+        <?php $campo('car', 'Veículo (opcional)', $old, $errors, ['maxlength' => 60], 'Já vem preenchido quando você oferece uma carona.') ?>
         <button class="btn">Salvar alterações</button>
     </form>
     <section class="aside" aria-labelledby="excluir">
