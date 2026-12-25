@@ -1,12 +1,12 @@
 <?php require __DIR__ . '/partials/campo.php'; $filtered = $from !== '' || $to !== '' || $date !== '' ?>
 <div class="head">
     <h1>Próximas caronas</h1>
-    <a class="btn" href="/caronas/nova">Oferecer carona</a>
+    <a class="btn only-wide" href="/caronas/nova">Oferecer carona</a>
 </div>
 <form class="search" method="get" action="/caronas" role="search">
     <?php $lugar('de', 'Saindo de', $from, empty: 'Qualquer ponto') ?>
     <?php $lugar('para', 'Indo para', $to, empty: 'Qualquer ponto') ?>
-    <div class="field"><label for="dia">Dia</label><input type="date" id="dia" name="dia" value="<?= e($date) ?>"></div>
+    <?php $escolha('dia', 'Dia', ['' => 'Qualquer dia'] + proximosDias(), $date) ?>
     <button class="btn btn-quiet">Buscar</button>
     <?php if ($filtered): ?><a class="clear" href="/caronas">Limpar busca</a><?php endif ?>
 </form>

@@ -1,8 +1,15 @@
 <?php
+require __DIR__ . '/partials/campo.php';
 $contato = static function (IFCar\Domain\User $p): void { ?>
     <span class="contact"><strong><?= e($p->name) ?></strong>
-        <?php if ($p->phone !== null): ?><a href="https://wa.me/55<?= e($p->phone) ?>" rel="noopener noreferrer" target="_blank">WhatsApp <?= e(telefone($p->phone)) ?></a><?php endif ?>
-        <a href="mailto:<?= e($p->email) ?>"><?= e($p->email) ?></a></span>
+        <?php if ($p->phone !== null): ?>
+        <span><?= e(telefone($p->phone)) ?></span>
+        <span class="calls">
+            <a class="btn" href="tel:+55<?= e($p->phone) ?>" aria-label="Ligar para <?= e($p->name) ?>">Ligar</a>
+            <?php if (strlen($p->phone) === 11): ?><a class="btn btn-quiet" href="https://wa.me/55<?= e($p->phone) ?>" rel="noopener noreferrer" target="_blank" aria-label="Abrir WhatsApp de <?= e($p->name) ?>">WhatsApp</a><?php endif ?>
+        </span>
+        <?php endif ?>
+        <a class="mail" href="mailto:<?= e($p->email) ?>"><?= e($p->email) ?></a></span>
 <?php };
 ?>
 <p class="back"><a href="/caronas">Ver todas as caronas</a></p>
@@ -45,7 +52,9 @@ $contato = static function (IFCar\Domain\User $p): void { ?>
             };
             if ($action !== ''): ?>
         <form method="post" action="/caronas/<?= $ride->id ?>/<?= $action ?>"<?= $confirm !== '' ? ' data-confirm="' . e($confirm) . '"' : '' ?>>
-            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><button class="<?= $class ?>"><?= $label ?></button>
+            <input type="hidden" name="_csrf" value="<?= e($csrf) ?>">
+            <?php if ($action === 'reservar' && $askPhone): $campo('phone', 'Seu telefone (opcional)', $old, $errors, ['type' => 'tel', 'autocomplete' => 'tel-national', 'maxlength' => 20, 'placeholder' => '(35) 99999-0000'], 'Para combinarem o encontro. Só quem dirige vê, e fica salvo no seu perfil.'); endif ?>
+            <button class="<?= $class ?>"><?= $label ?></button>
         </form>
         <?php endif; endif ?>
     </aside>

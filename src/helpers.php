@@ -32,6 +32,19 @@ function dia(DateTimeImmutable $date, ?DateTimeImmutable $now = null): string
     return $week[(int) $date->format('w')] . ', ' . $date->format('j') . ' de ' . $months[(int) $date->format('n') - 1];
 }
 
+/** @return array<string, string> datas em que dá para marcar carona, de hoje até o prazo máximo */
+function proximosDias(): array
+{
+    $today = new DateTimeImmutable('today');
+    $days = [];
+    for ($i = 0; $i <= IFCar\Domain\Validator::MAX_DAYS; $i++) {
+        $day = $today->modify("+$i days");
+        $days[$day->format('Y-m-d')] = dia($day);
+    }
+
+    return $days;
+}
+
 function vagas(int $n): string
 {
     return match (true) {

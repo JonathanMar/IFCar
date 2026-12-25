@@ -34,6 +34,41 @@ final class HttpTest extends TestCase
         self::assertStringContainsString('De Guarita', $this->get('/minhas-viagens')->body);
     }
 
+    public function testTelefoneInformadoAoReservarFicaNoPerfilEChegaAQuemDirige(): void
+    {
+        $driver = $this->user();
+        $ride = $this->ride($driver);
+        $passenger = $this->user('Bianca Moreira');
+        $this->loginAs($passenger);
+        self::assertStringContainsString('name="phone"', $this->get("/caronas/$ride")->body);
+
+        $invalid = $this->post("/caronas/$ride/reservar", ['phone' => '9999']);
+        self::assertSame(422, $invalid->status);
+        self::assertStringContainsString('Informe o telefone com DDD', $invalid->body);
+        self::assertSame([], $this->rides->passengers($ride));
+
+        self::assertSame(303, $this->post("/caronas/$ride/reservar", ['phone' => '+55 35 98888-0000'])->status);
+        self::assertSame('35988880000', $this->users->find($passenger)?->phone);
+        self::assertStringNotContainsString('name="phone"', $this->get('/caronas/nova')->body);
+
+        $this->loginAs($driver);
+        self::assertStringContainsString('tel:+5535988880000', $this->get("/caronas/$ride")->body);
+    }
+
+    public function testTelefoneSalvoNaoMudaAoReservarESemTelefoneTambemReserva(): void
+    {
+        $ride = $this->ride($this->user());
+        $saved = $this->user('Bianca Moreira', '35977770000');
+        $this->loginAs($saved);
+        $this->post("/caronas/$ride/reservar", ['phone' => '35988880000']);
+        self::assertSame('35977770000', $this->users->find($saved)?->phone);
+
+        $none = $this->user('Rafael Teixeira');
+        $this->loginAs($none);
+        self::assertSame(303, $this->post("/caronas/$ride/reservar")->status);
+        self::assertNull($this->users->find($none)?->phone);
+    }
+
     public function testLoginUsaAMesmaMensagemParaContaInexistenteESenhaErrada(): void
     {
         $this->users->create('Ana Souza', 'ana@example.com', 'senha-segura');

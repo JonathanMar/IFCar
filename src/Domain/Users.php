@@ -58,6 +58,11 @@ final readonly class Users
             ->execute([$name, $phone, $car, $id]);
     }
 
+    public function setPhone(int $id, string $phone): void
+    {
+        $this->pdo->prepare('UPDATE users SET phone = ? WHERE id = ?')->execute([$phone, $id]);
+    }
+
     /** Apaga a conta e tudo ligado a ela (LGPD, art. 18), devolvendo as vagas reservadas. */
     public function delete(int $id): void
     {

@@ -15,6 +15,21 @@ $campo = static function (string $name, string $label, array $old, array $errors
     <?php
 };
 
+/**
+ * Lista curta de opções: no telefone, é mais rápida que digitar ou abrir um calendário.
+ *
+ * @param array<int|string, string> $options
+ */
+$escolha = static function (string $name, string $label, array $options, string $current, array $errors = []): void { ?>
+    <div class="field">
+        <label for="<?= e($name) ?>"><?= e($label) ?></label>
+        <select id="<?= e($name) ?>" name="<?= e($name) ?>"<?= isset($errors[$name]) ? ' aria-invalid="true" aria-describedby="' . e($name) . '-erro"' : '' ?>>
+            <?php foreach ($options as $value => $text): ?><option value="<?= e($value) ?>"<?= (string) $value === $current ? ' selected' : '' ?>><?= e($text) ?></option><?php endforeach ?>
+        </select>
+        <?php if (isset($errors[$name])): ?><p class="error" id="<?= e($name) ?>-erro"><?= e($errors[$name]) ?></p><?php endif ?>
+    </div>
+<?php };
+
 /** Lista de pontos do campus e da cidade. */
 $lugar = static function (string $name, string $label, string $current, array $errors = [], string $empty = 'Escolha o ponto', bool $required = false): void { ?>
     <div class="field">
