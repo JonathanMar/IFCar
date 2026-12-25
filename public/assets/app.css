@@ -133,11 +133,11 @@ section > h2 { margin-bottom: .875rem; }
 
 .form { display: grid; gap: 1.25rem; }
 .form .btn { justify-self: start; }
-.field { display: grid; gap: .25rem; align-content: start; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; align-content: start; }
 .field label { font-weight: 700; }
 .hint { color: var(--grey); font-size: .9375rem; line-height: 1.35; }
 .error { color: var(--red); font-weight: 600; font-size: .9375rem; }
-input:not([type="hidden"]), select { width: 100%; min-height: 3rem; padding: .625rem .75rem .5625rem; border: 1.5px solid #77838a; border-radius: 8px; background: var(--white); color: inherit; font: inherit; }
+input:not([type="hidden"]), select { width: 100%; min-width: 0; min-height: 3rem; padding: .625rem .75rem .5625rem; border: 1.5px solid #77838a; border-radius: 8px; background: var(--white); color: inherit; font: inherit; }
 [aria-invalid] { border-color: var(--red); border-width: 2px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .aside { border-top: 1px solid var(--line); padding-top: 1.5rem; margin: 0; display: grid; gap: .75rem; justify-items: start; }
@@ -146,6 +146,10 @@ input:not([type="hidden"]), select { width: 100%; min-height: 3rem; padding: .62
 @media (max-width: 52rem) {
   .hero, .detail { grid-template-columns: 1fr; gap: 2.25rem; }
   .how dl { grid-template-columns: 1fr; gap: 1.25rem; }
+  /* Vagas, contato e botão vêm logo depois do trajeto. */
+  .detail { gap: 1.5rem; }
+  .detail-main { display: contents; }
+  .detail .facts { order: 1; margin-top: 0; }
 }
 @media (max-width: 34rem) {
   main { padding-top: 1.5rem; }
@@ -157,6 +161,21 @@ input:not([type="hidden"]), select { width: 100%; min-height: 3rem; padding: .62
   .sign svg { width: 1.375rem; }
   .sign-post { padding-bottom: 3.5rem; }
   .top nav { gap: 0 1rem; }
+  .head h1 { font-size: 1.3125rem; }
+  .head { flex-wrap: nowrap; margin-bottom: 1.125rem; gap: .75rem; }
+  .head .btn { padding-inline: .875rem; flex: none; }
+  .demo { font-size: .8125rem; padding-block: .375rem; }
+
+  /* Filtros em duas colunas: as caronas aparecem sem precisar rolar. */
+  .search { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem .75rem; margin-bottom: 1.125rem; }
+  .search .clear { grid-column: 1 / -1; padding: .25rem 0; }
+
+  /* Menu ao alcance do polegar. */
+  .top .tabs { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr; gap: 0; background: var(--white); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .top .tabs a, .top .tabs .link { width: 100%; padding: 1rem .25rem .9375rem; text-align: center; font-size: .9375rem; }
+  .top .tabs a[aria-current] { box-shadow: inset 0 3px var(--green); }
+  body:has(.tabs) { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+  .form .btn { justify-self: stretch; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn, .ride { transition: background-color .12s; }
