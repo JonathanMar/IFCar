@@ -40,6 +40,8 @@ negócio, segurança, acessibilidade e testes.
 </tr>
 </table>
 
+<img src="docs/img/celular.jpg" alt="IFCar no telefone: lista de caronas, formulário para oferecer carona e vaga reservada com o contato de quem dirige" width="100%">
+
 ## O que mudou desde 2023
 
 | Antes | Agora |
@@ -83,8 +85,10 @@ flowchart LR
 O `App` recebe um `Request` e devolve um `Response` sem tocar em `$_POST` ou `$_SESSION`. Por isso os testes exercitam a
 aplicação inteira, de rota a banco, sem subir servidor.
 
-**Os pontos.** Ficam em [`src/Domain/Places.php`](src/Domain/Places.php), com nomes do OpenStreetMap (© colaboradores,
-ODbL) e de páginas do campus. Para usar o IFCar em outro lugar, troque as duas listas.
+**Os pontos.** Ficam em [`src/Domain/Places.php`](src/Domain/Places.php), são 38 no campus e 6 na cidade, com nomes do
+OpenStreetMap (© colaboradores, ODbL) e de documentos do campus. Para usar o IFCar em outro lugar, troque as listas.
+
+**No telefone.** É onde o app é usado: o menu fica embaixo, ao alcance do polegar, e dá para instalar na tela inicial.
 
 **A última vaga.** Ler o contador e gravar depois permite que duas pessoas levem o mesmo lugar. Aqui a condição vai no
 próprio `UPDATE ... WHERE seats_taken < seats`, e o banco serializa a disputa. Um teste põe oito processos atrás de uma

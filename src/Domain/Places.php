@@ -5,27 +5,61 @@ declare(strict_types=1);
 namespace IFCar\Domain;
 
 /**
- * Pontos em que uma carona pode começar ou terminar.
+ * Pontos em que uma carona pode começar ou terminar, agrupados como aparecem na tela.
  * Para adaptar o IFCar a outro campus, basta trocar estas listas.
- * Nomes conferidos no OpenStreetMap e em páginas do Campus Muzambinho.
+ *
+ * Fontes: OpenStreetMap e projeto pedagógico do Técnico em Informática (setores de produção).
  */
 final class Places
 {
+    /** Pelo menos uma ponta da carona fica em um destes grupos. */
     public const CAMPUS = [
-        'Guarita',
-        'Refeitório',
-        'Biblioteca Monteiro Lobato',
-        'Prédio Pedagógico H',
-        'Prédio da Informática',
-        'Pavilhão Administrativo',
-        'Prédio da Agronomia',
-        'Prédio da Medicina Veterinária',
-        'Prédio da Biologia',
-        'Prédio do Café e Alimentos',
-        'Agroindústria',
-        'Mecanização Agrícola',
-        'CeCAES (Educação Física)',
-        'Moradia Estudantil',
+        'Entrada e serviços' => [
+            'Guarita',
+            'Refeitório',
+            'Lanchonete',
+            'Almoxarifado',
+            'Ambulatório',
+            'Cooperativa Escolar (Coopam)',
+            'Estação de Tratamento de Água',
+            'Pavilhão Administrativo',
+            'Registros Acadêmicos',
+        ],
+        'Salas e biblioteca' => [
+            'Biblioteca Monteiro Lobato',
+            'CEAD (Educação a Distância)',
+            'NIPE (Pesquisa e Extensão)',
+            'Prédio da Agronomia',
+            'Prédio da Biologia',
+            'Prédio da Informática',
+            'Prédio da Medicina Veterinária',
+            'Prédio da Pedagogia',
+            'Prédio do Café e Alimentos',
+            'Prédio Pedagógico H',
+            'Sala de Músicas',
+        ],
+        'Laboratórios e produção' => [
+            'Agroindústria',
+            'Apicultura',
+            'Avicultura',
+            'Bromatologia',
+            'Cafeicultura',
+            'Fruticultura',
+            'Gado de Corte',
+            'Laboratório de Café',
+            'Laboratório de Solos',
+            'Mecanização Agrícola',
+            'Suinocultura',
+            'Viveiro Florestal',
+        ],
+        'Esporte e moradia' => [
+            'Campo de futebol',
+            'CeCAES (Educação Física)',
+            'Moradia Estudantil',
+            'Poliesportivo',
+            'Quadrinha',
+            'SELCA (Esporte, Lazer e Cultura)',
+        ],
     ];
 
     public const CITY = [
@@ -40,7 +74,7 @@ final class Places
     /** @return array<string, list<string>> */
     public static function groups(): array
     {
-        return ['No campus' => self::CAMPUS, 'Na cidade' => self::CITY];
+        return self::CAMPUS + ['Na cidade' => self::CITY];
     }
 
     public static function exists(string $place): bool
@@ -50,6 +84,6 @@ final class Places
 
     public static function onCampus(string $place): bool
     {
-        return in_array($place, self::CAMPUS, true);
+        return in_array($place, array_merge(...array_values(self::CAMPUS)), true);
     }
 }

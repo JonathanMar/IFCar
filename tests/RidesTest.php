@@ -129,6 +129,18 @@ final class RidesTest extends TestCase
         self::assertCount(0, $this->rides->upcoming(date: '2023-11-07'));
     }
 
+    public function testPontosSaoUnicosECabemNoBanco(): void
+    {
+        $places = array_merge(...array_values(Places::groups()));
+        self::assertSame($places, array_unique($places));
+        foreach ($places as $place) {
+            self::assertLessThanOrEqual(80, mb_strlen($place), $place);
+        }
+        self::assertTrue(Places::onCampus('Refeitório'));
+        self::assertFalse(Places::onCampus('Rodoviária'));
+        self::assertFalse(Places::exists('Entrada e serviços'));
+    }
+
     public function testExcluirContaDevolveVagasEProtegePassageiros(): void
     {
         $driver = $this->user();
