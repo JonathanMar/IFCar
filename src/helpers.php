@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+/** Escapa texto para HTML. Toda saída de dados nas views passa por aqui. */
+function e(string|int|null $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** "Hoje", "Amanhã" ou "sex., 26 de dez." */
+function dia(DateTimeImmutable $date, ?DateTimeImmutable $now = null): string
+{
+    $now ??= new DateTimeImmutable();
+    if ($date->format('Y-m-d') === $now->format('Y-m-d')) {
+        return 'Hoje';
+    }
+    if ($date->format('Y-m-d') === $now->modify('+1 day')->format('Y-m-d')) {
+        return 'Amanhã';
+    }
+    $week = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
+    $months = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+
+    return $week[(int) $date->format('w')] . ', ' . $date->format('j') . ' de ' . $months[(int) $date->format('n') - 1];
+}
+
+function vagas(int $n): string
+{
+    return match (true) {
+        $n <= 0 => 'Lotada',
+        $n === 1 => '1 vaga',
+        default => "$n vagas",
+    };
+}
+
+function telefone(string $digits): string
+{
+    return preg_replace('/^(\d{2})(\d{4,5})(\d{4})$/', '($1) $2-$3', $digits) ?? $digits;
+}
