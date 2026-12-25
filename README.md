@@ -7,6 +7,8 @@ Quem dirige publica as vagas que sobram; quem precisa reserva a sua e combina o 
 
 <sub>Campus carpooling web app · PHP 8.3+ without a framework, PostgreSQL, server-rendered HTML. Docs in Brazilian Portuguese.</sub>
 
+**[Abrir a demonstração](https://ifcar.vercel.app)** e escolher "Entrar como visitante"
+
 [![Testes](https://github.com/JonathanMar/IFCar/actions/workflows/testes.yml/badge.svg)](https://github.com/JonathanMar/IFCar/actions/workflows/testes.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
