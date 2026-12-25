@@ -24,14 +24,14 @@ final class HttpTest extends TestCase
         $path = $response->headers['Location'];
 
         $this->loginAs($this->user('Rafael Teixeira'));
-        self::assertStringContainsString('Guaxupé', $this->get('/caronas', 'q=guaxupe')->body);
+        self::assertStringContainsString('De Guarita', $this->get('/caronas', 'de=Guarita')->body);
         self::assertStringNotContainsString('marina@example.com', $this->get($path)->body);
 
         self::assertSame(303, $this->post("$path/reservar")->status);
         $body = $this->get($path)->body;
         self::assertStringContainsString('marina@example.com', $body);
         self::assertStringContainsString('wa.me/5535999990000', $body);
-        self::assertStringContainsString('Guaxupé', $this->get('/minhas-viagens')->body);
+        self::assertStringContainsString('De Guarita', $this->get('/minhas-viagens')->body);
     }
 
     public function testLoginUsaAMesmaMensagemParaContaInexistenteESenhaErrada(): void
@@ -124,11 +124,13 @@ final class HttpTest extends TestCase
         return [
             'passada' => [['date' => '2023-11-07'], 'ainda não passou'],
             'data impossível' => [['date' => '2027-02-31'], 'Informe o dia'],
-            'muito distante' => [['date' => (new DateTimeImmutable('+90 days'))->format('Y-m-d')], 'próximos 60 dias'],
+            'muito distante' => [['date' => (new DateTimeImmutable('+10 days'))->format('Y-m-d')], 'próximos 7 dias'],
             'sem vagas' => [['seats' => '0'], 'de 1 a 6 vagas'],
             'vagas demais' => [['seats' => '99'], 'de 1 a 6 vagas'],
-            'sem destino' => [['destination' => ''], 'Preencha o destino'],
-            'mesmo lugar' => [['origin' => 'GUAXUPE'], 'diferente da saída'],
+            'sem destino' => [['destination' => ''], 'Escolha na lista para onde'],
+            'mesmo lugar' => [['origin' => 'Rodoviária'], 'diferente da saída'],
+            'lugar fora da lista' => [['origin' => 'Guaxupé'], 'Escolha na lista de onde'],
+            'sem passar pelo campus' => [['origin' => 'Igreja Matriz'], 'sair do campus ou chegar nele'],
         ];
     }
 
@@ -146,7 +148,7 @@ final class HttpTest extends TestCase
         self::assertSame(404, $this->post('/visitante')->status);
         $demo = new Config($this->config->databaseUrl, $this->config->sqlitePath, demo: true);
         self::assertSame('/caronas', $this->post('/visitante', [], $demo)->headers['Location']);
-        self::assertStringContainsString('Muzambinho', $this->get('/caronas', '', $demo)->body);
+        self::assertStringContainsString('De Guarita', $this->get('/caronas', '', $demo)->body);
     }
 
     public function testErrosECabecalhosDeSeguranca(): void
@@ -177,7 +179,7 @@ final class HttpTest extends TestCase
     private function rideForm(): array
     {
         return [
-            'origin' => 'Campus Muzambinho', 'destination' => 'Guaxupé', 'car' => 'Gol branco', 'notes' => '', 'seats' => '3',
+            'origin' => 'Guarita', 'destination' => 'Rodoviária', 'car' => 'Gol branco', 'notes' => '', 'seats' => '3',
             'date' => (new DateTimeImmutable('+2 days'))->format('Y-m-d'), 'time' => '18:30',
         ];
     }

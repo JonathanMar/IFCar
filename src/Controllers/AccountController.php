@@ -27,7 +27,7 @@ final readonly class AccountController extends Controller
         $v = new Validator();
         $name = $v->text('name', $request->post('name'), 3, 80, 'seu nome');
         $phone = $v->phone($request->post('phone'));
-        $car = $v->text('car', $request->post('car'), 0, 60, 'o carro');
+        $car = $v->text('car', $request->post('car'), 0, 60, 'o veículo');
         if ($v->errors !== []) {
             return $this->app->view('perfil', 'Perfil', [
                 'old' => ['name' => $name, 'phone' => $request->post('phone'), 'car' => $car],

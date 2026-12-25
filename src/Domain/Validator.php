@@ -9,6 +9,8 @@ use DateTimeImmutable;
 /** Junta os erros por campo para o formulário mostrar todos de uma vez. */
 final class Validator
 {
+    public const MAX_DAYS = 7;
+
     /** @var array<string, string> */
     public array $errors = [];
 
@@ -58,6 +60,20 @@ final class Validator
         return $digits === '' ? null : $digits;
     }
 
+    public function route(string $origin, string $destination): void
+    {
+        if (!Places::exists($origin)) {
+            $this->errors['origin'] = 'Escolha na lista de onde você sai.';
+        }
+        if (!Places::exists($destination)) {
+            $this->errors['destination'] = 'Escolha na lista para onde você vai.';
+        } elseif ($origin === $destination) {
+            $this->errors['destination'] = 'O destino precisa ser diferente da saída.';
+        } elseif (Places::exists($origin) && !Places::onCampus($origin) && !Places::onCampus($destination)) {
+            $this->errors['destination'] = 'A carona precisa sair do campus ou chegar nele.';
+        }
+    }
+
     public function departure(string $date, string $time): ?DateTimeImmutable
     {
         $value = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $time");
@@ -69,8 +85,8 @@ final class Validator
         $now = new DateTimeImmutable();
         if ($value <= $now) {
             $this->errors['date'] = 'Escolha um horário que ainda não passou.';
-        } elseif ($value > $now->modify('+60 days')) {
-            $this->errors['date'] = 'Escolha uma data nos próximos 60 dias.';
+        } elseif ($value > $now->modify('+' . self::MAX_DAYS . ' days')) {
+            $this->errors['date'] = 'Escolha uma data nos próximos ' . self::MAX_DAYS . ' dias.';
         }
 
         return $value;

@@ -14,3 +14,19 @@ $campo = static function (string $name, string $label, array $old, array $errors
     </div>
     <?php
 };
+
+/** Lista de pontos do campus e da cidade. */
+$lugar = static function (string $name, string $label, string $current, array $errors = [], string $empty = 'Escolha o ponto', bool $required = false): void { ?>
+    <div class="field">
+        <label for="<?= e($name) ?>"><?= e($label) ?></label>
+        <select id="<?= e($name) ?>" name="<?= e($name) ?>"<?= $required ? ' required' : '' ?><?= isset($errors[$name]) ? ' aria-invalid="true" aria-describedby="' . e($name) . '-erro"' : '' ?>>
+            <option value=""><?= e($empty) ?></option>
+            <?php foreach (IFCar\Domain\Places::groups() as $group => $places): ?>
+            <optgroup label="<?= e($group) ?>">
+                <?php foreach ($places as $place): ?><option<?= $place === $current ? ' selected' : '' ?>><?= e($place) ?></option><?php endforeach ?>
+            </optgroup>
+            <?php endforeach ?>
+        </select>
+        <?php if (isset($errors[$name])): ?><p class="error" id="<?= e($name) ?>-erro"><?= e($errors[$name]) ?></p><?php endif ?>
+    </div>
+<?php };

@@ -7,6 +7,7 @@ namespace IFCar\Tests;
 use IFCar\Database;
 use IFCar\Domain\DemoData;
 use IFCar\Domain\DomainException;
+use IFCar\Domain\Places;
 use IFCar\Domain\Rides;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 
@@ -113,18 +114,19 @@ final class RidesTest extends TestCase
         self::assertCount(1, $this->rides->passengers($ride));
     }
 
-    public function testBuscaIgnoraAcentoCaixaECuringas(): void
+    public function testFiltraPorSaidaDestinoEDia(): void
     {
         $driver = $this->user();
-        $this->ride($driver, to: 'Poços de Caldas');
-        $this->ride($driver, to: 'Guaxupé');
+        $this->ride($driver, from: 'Guarita', to: 'Biblioteca Monteiro Lobato');
+        $this->ride($driver, from: 'Biblioteca Monteiro Lobato', to: 'Rodoviária');
+        $tomorrow = (new \DateTimeImmutable('+1 day'))->format('Y-m-d');
 
-        self::assertCount(1, $this->rides->upcoming('POCOS caldas'));
-        self::assertCount(2, $this->rides->upcoming('campus'));
-        self::assertCount(0, $this->rides->upcoming('%'));
-        self::assertCount(0, $this->rides->upcoming("' OR 1=1 --"));
-        self::assertCount(2, $this->rides->upcoming('', (new \DateTimeImmutable('+1 day'))->format('Y-m-d')));
-        self::assertCount(0, $this->rides->upcoming('', (new \DateTimeImmutable('+5 days'))->format('Y-m-d')));
+        self::assertCount(1, $this->rides->upcoming(from: 'Biblioteca Monteiro Lobato'));
+        self::assertCount(1, $this->rides->upcoming(to: 'Biblioteca Monteiro Lobato'));
+        self::assertCount(0, $this->rides->upcoming(from: 'Rodoviária', to: 'Guarita'));
+        self::assertCount(0, $this->rides->upcoming(from: "' OR 1=1 --"));
+        self::assertCount(2, $this->rides->upcoming(date: $tomorrow));
+        self::assertCount(0, $this->rides->upcoming(date: '2023-11-07'));
     }
 
     public function testExcluirContaDevolveVagasEProtegePassageiros(): void
@@ -153,5 +155,9 @@ final class RidesTest extends TestCase
         $demo->refill();
         self::assertGreaterThanOrEqual(7, $count);
         self::assertCount($count, $this->rides->upcoming());
+        foreach ($this->rides->upcoming() as $ride) {
+            self::assertTrue(Places::exists($ride->origin) && Places::exists($ride->destination));
+            self::assertTrue(Places::onCampus($ride->origin) || Places::onCampus($ride->destination));
+        }
     }
 }

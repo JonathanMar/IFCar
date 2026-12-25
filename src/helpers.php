@@ -8,6 +8,14 @@ function e(string|int|null $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** "Em 12 min" quando falta menos de uma hora; senão, o dia. */
+function quando(DateTimeImmutable $date): string
+{
+    $minutes = (int) ceil(($date->getTimestamp() - time()) / 60);
+
+    return $minutes > 0 && $minutes < 60 ? "Em $minutes min" : dia($date);
+}
+
 /** "Hoje", "Amanhã" ou "sex., 26 de dez." */
 function dia(DateTimeImmutable $date, ?DateTimeImmutable $now = null): string
 {

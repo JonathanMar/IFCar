@@ -2,8 +2,8 @@
 
 # IFCar
 
-**Caronas entre estudantes e servidores do campus.**
-Quem dirige publica as vagas que sobram; quem precisa reserva a sua e combina o resto por mensagem.
+**Caronas curtas dentro do campus e até o centro da cidade.**
+Da guarita ao refeitório, do refeitório ao centro: quem já vai de carro publica as vagas, quem está a pé reserva a sua.
 
 <sub>Campus carpooling web app · PHP 8.3+ without a framework, PostgreSQL, server-rendered HTML. Docs in Brazilian Portuguese.</sub>
 
@@ -12,13 +12,16 @@ Quem dirige publica as vagas que sobram; quem precisa reserva a sua e combina o 
 [![Testes](https://github.com/JonathanMar/IFCar/actions/workflows/testes.yml/badge.svg)](https://github.com/JonathanMar/IFCar/actions/workflows/testes.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
-<img src="docs/img/inicio.jpg" alt="Página inicial do IFCar: uma placa de rodovia verde mostra as próximas saídas, com destino e horário" width="100%">
+<img src="docs/img/inicio.jpg" alt="Página inicial do IFCar: uma placa de rodovia verde mostra as próximas saídas, com saída, destino e horário" width="100%">
 
 <sub>Pessoas e caronas das telas são fictícias.</sub>
 
 </div>
 
 ## O que é
+
+O Campus Muzambinho do IFSULDEMINAS é espalhado, e o centro fica a cerca de 2 km em linha reta. O IFCar junta quem
+está a pé com quem já vai fazer o mesmo caminho de carro ou moto.
 
 Fiz a primeira versão do IFCar em 2023, no começo da faculdade. Em 2026 voltei ao código, descobri que nem o login
 funcionava mais e refiz o projeto. A stack continua PHP e JavaScript puros; o que mudou foi o cuidado com regras de
@@ -27,12 +30,12 @@ negócio, segurança, acessibilidade e testes.
 | Para quem | O que dá para fazer |
 |---|---|
 | **Quem dirige** | Publicar trajeto, horário, carro e vagas; ver quem reservou; cancelar até a hora da saída |
-| **Quem vai junto** | Buscar por cidade ou dia, reservar e desistir da vaga |
+| **Quem vai junto** | Filtrar por saída, destino e dia, reservar e desistir da vaga |
 | **Todos** | Ver o contato só de quem divide a carona; editar o perfil; excluir a conta e os dados |
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/caronas.jpg" alt="Lista de próximas caronas com horário, trajeto, motorista e vagas"><br><b>Próximas caronas.</b> A busca ignora acentos e maiúsculas.</td>
+<td width="50%"><img src="docs/img/caronas.jpg" alt="Lista de próximas caronas com horário, saída, destino, motorista e vagas"><br><b>Próximas caronas.</b> Filtro por saída, destino e dia.</td>
 <td width="50%"><img src="docs/img/carona.jpg" alt="Detalhe da carona vista por quem dirige, com o contato do passageiro"><br><b>Detalhe.</b> O contato só aparece para quem participa.</td>
 </tr>
 </table>
@@ -44,6 +47,7 @@ negócio, segurança, acessibilidade e testes.
 | Login e cadastro respondiam 404: os arquivos mudaram de pasta e o JavaScript não | Fluxo completo coberto por testes |
 | Reservar percorria todas as caronas e gravava em uma o contador de outra | Um `UPDATE` condicional na carona escolhida, dentro de transação |
 | Ninguém sabia quem reservou: havia só um contador | Tabela de reservas, uma por pessoa e carona |
+| O ponto de encontro era texto livre, e a lista de pontos ficou comentada no código | Pontos do campus e da cidade em uma lista; toda carona sai do campus ou chega nele |
 | Rotas de carona não conferiam a sessão | Rotas privadas exigem login, e só quem oferece pode cancelar |
 | Senha do banco versionada no código | Configuração por variáveis de ambiente |
 | Texto do usuário impresso direto no HTML | Saída escapada e Content Security Policy sem código inline |
@@ -79,6 +83,9 @@ flowchart LR
 O `App` recebe um `Request` e devolve um `Response` sem tocar em `$_POST` ou `$_SESSION`. Por isso os testes exercitam a
 aplicação inteira, de rota a banco, sem subir servidor.
 
+**Os pontos.** Ficam em [`src/Domain/Places.php`](src/Domain/Places.php), com nomes do OpenStreetMap (© colaboradores,
+ODbL) e de páginas do campus. Para usar o IFCar em outro lugar, troque as duas listas.
+
 **A última vaga.** Ler o contador e gravar depois permite que duas pessoas levem o mesmo lugar. Aqui a condição vai no
 próprio `UPDATE ... WHERE seats_taken < seats`, e o banco serializa a disputa. Um teste põe oito processos atrás de uma
 vaga e confere que só um consegue, em SQLite e em PostgreSQL.
@@ -112,6 +119,7 @@ compartilhados entre instâncias.
 
 - Não há recuperação de senha nem confirmação de e-mail, porque o projeto não envia mensagens. Restringir o domínio do
   cadastro, portanto, não prova que o e-mail pertence à pessoa.
+- Os nomes dos pontos vieram de mapas e páginas públicas, sem conferência no local.
 - Quem dirige avisa os passageiros do cancelamento por conta própria.
 
 ## Licença
