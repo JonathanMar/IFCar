@@ -13,8 +13,8 @@
     <link rel="apple-touch-icon" href="/assets/icon-180.png">
     <link rel="manifest" href="/assets/manifest.webmanifest">
     <link rel="preload" href="/assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/app.css">
-    <script src="/assets/app.js" defer></script>
+    <link rel="stylesheet" href="<?= e(asset('app.css')) ?>">
+    <script src="<?= e(asset('app.js')) ?>" defer></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>

@@ -8,6 +8,12 @@ function e(string|int|null $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/** Endereço do arquivo com a versão do conteúdo: depois de um deploy, ninguém vê a página nova com o estilo antigo em cache. */
+function asset(string $file): string
+{
+    return "/assets/$file?v=" . substr((string) md5_file(dirname(__DIR__) . "/public/assets/$file"), 0, 8);
+}
+
 /** "Em 12 min" quando falta menos de uma hora; senão, o dia. */
 function quando(DateTimeImmutable $date): string
 {
