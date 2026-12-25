@@ -77,20 +77,32 @@ final readonly class RideController extends Controller
         $notes = $v->text('notes', $request->post('notes'), 0, 280, 'observações');
         $departsAt = $v->departure($request->post('date'), $request->post('time'));
         $seats = $v->seats($request->post('seats'));
+        $phone = $v->phone($request->post('phone'));
         if ($v->errors !== [] || $departsAt === null) {
             return $this->formView([
                 'origin' => $origin, 'destination' => $destination, 'car' => $car, 'notes' => $notes,
                 'date' => $request->post('date'), 'time' => $request->post('time'), 'seats' => $request->post('seats'),
+                'phone' => $request->post('phone'),
             ], $v->errors);
         }
         (new RateLimiter($this->app->pdo))->hit('ride:' . $this->user()->id, 20, 3600);
         $id = $this->rides->create($this->user()->id, $origin, $destination, $departsAt, $seats, $car, $notes);
+        $this->savePhone($phone);
         $this->app->session->flash('Carona publicada.');
 
         return Response::redirect("/caronas/$id");
     }
 
     public function show(Request $request, int $id): Response
+    {
+        return $this->showView($id);
+    }
+
+    /**
+     * @param array<string, string> $old
+     * @param array<string, string> $errors
+     */
+    private function showView(int $id, array $old = [], array $errors = []): Response
     {
         $ride = $this->ride($id);
         $user = $this->user();
@@ -105,13 +117,22 @@ final readonly class RideController extends Controller
             // Contatos só chegam à tela de quem participa da carona.
             'passengers' => $isDriver ? $passengers : [],
             'driver' => $isPassenger ? (new Users($this->app->pdo))->find($ride->driverId) : null,
-        ]);
+            'askPhone' => $user->phone === null,
+            'old' => $old,
+            'errors' => $errors,
+        ], $errors === [] ? 200 : 422);
     }
 
     public function book(Request $request, int $id): Response
     {
         $this->ride($id);
+        $v = new Validator();
+        $phone = $v->phone($request->post('phone'));
+        if ($v->errors !== []) {
+            return $this->showView($id, ['phone' => $request->post('phone')], $v->errors);
+        }
         $this->rides->book($id, $this->user()->id);
+        $this->savePhone($phone);
         $this->app->session->flash('Vaga reservada. Combine os detalhes com quem dirige.');
 
         return Response::redirect("/caronas/$id");
@@ -145,6 +166,14 @@ final readonly class RideController extends Controller
         ]);
     }
 
+    /** Quem ainda não tem telefone pode informar ao reservar ou oferecer; o já salvo só muda no perfil. */
+    private function savePhone(?string $phone): void
+    {
+        if ($phone !== null && $this->user()->phone === null) {
+            (new Users($this->app->pdo))->setPhone($this->user()->id, $phone);
+        }
+    }
+
     private function ride(int $id): Ride
     {
         return $this->rides->find($id) ?? throw new HttpException(404, 'Esta carona não existe mais.');
@@ -163,6 +192,8 @@ final readonly class RideController extends Controller
      */
     private function formView(array $old, array $errors = []): Response
     {
-        return $this->app->view('nova-carona', 'Oferecer carona', ['old' => $old, 'errors' => $errors], $errors === [] ? 200 : 422);
+        return $this->app->view('nova-carona', 'Oferecer carona', [
+            'old' => $old, 'errors' => $errors, 'askPhone' => $this->user()->phone === null,
+        ], $errors === [] ? 200 : 422);
     }
 }

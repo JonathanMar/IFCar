@@ -53,6 +53,8 @@ final class Validator
     public function phone(string $value): ?string
     {
         $digits = preg_replace('/\D/', '', $value) ?? '';
+        // O preenchimento automático do telefone costuma incluir o código do país.
+        $digits = preg_replace('/^55(?=\d{10,11}$)/', '', $digits) ?? '';
         if ($value !== '' && preg_match('/^[1-9]\d{9,10}$/', $digits) !== 1) {
             $this->errors['phone'] = 'Informe o telefone com DDD, como (35) 99999-0000.';
         }

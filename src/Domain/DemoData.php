@@ -70,17 +70,18 @@ final readonly class DemoData
         $users = new Users($this->pdo);
         $find = $this->pdo->prepare('SELECT id FROM users WHERE email = ?');
         $people = [];
+        // DDD 00 não existe: os botões de contato da demonstração nunca chegam a alguém de verdade.
         foreach ([
-            ['Marina Alves', 'marina@example.com', 'Fiat Uno prata'],
-            ['Rafael Teixeira', 'rafael@example.com', 'VW Gol branco'],
-            ['Bianca Moreira', 'bianca@example.com', 'Chevrolet Onix vermelho'],
-            ['Otávio Lemos', 'otavio@example.com', 'Ford Ka preto'],
-            ['Helena Prado', 'helena@example.com', 'Hyundai HB20 cinza'],
-        ] as [$name, $email, $car]) {
+            ['Marina Alves', 'marina@example.com', '00900000001', 'Fiat Uno prata'],
+            ['Rafael Teixeira', 'rafael@example.com', '00900000002', 'VW Gol branco'],
+            ['Bianca Moreira', 'bianca@example.com', '00900000003', 'Chevrolet Onix vermelho'],
+            ['Otávio Lemos', 'otavio@example.com', '00900000004', 'Ford Ka preto'],
+            ['Helena Prado', 'helena@example.com', '00900000005', 'Hyundai HB20 cinza'],
+        ] as [$name, $email, $phone, $car]) {
             $find->execute([$email]);
             $id = $find->fetchColumn();
             $find->closeCursor();
-            $id = $id === false ? $users->create($name, $email, bin2hex(random_bytes(16)), null, $car) : (int) $id;
+            $id = $id === false ? $users->create($name, $email, bin2hex(random_bytes(16)), $phone, $car) : (int) $id;
             $people[] = $users->find($id) ?? throw new \LogicException('Pessoa fictícia não encontrada.');
         }
 
