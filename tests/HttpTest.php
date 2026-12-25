@@ -69,6 +69,12 @@ final class HttpTest extends TestCase
         self::assertNull($this->users->find($none)?->phone);
     }
 
+    public function testEstilosTemVersaoNoEndereco(): void
+    {
+        $hash = substr((string) md5_file(__DIR__ . '/../public/assets/app.css'), 0, 8);
+        self::assertStringContainsString("/assets/app.css?v=$hash", $this->get('/entrar')->body);
+    }
+
     public function testLoginUsaAMesmaMensagemParaContaInexistenteESenhaErrada(): void
     {
         $this->users->create('Ana Souza', 'ana@example.com', 'senha-segura');
