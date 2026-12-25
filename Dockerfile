@@ -3,7 +3,7 @@ WORKDIR /app
 COPY . .
 RUN composer install --no-dev --no-interaction --classmap-authoritative
 
-FROM php:8.5-apache
+FROM php:8.6-apache
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev \
     && docker-php-ext-install pdo_pgsql \
