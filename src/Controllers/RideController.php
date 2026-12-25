@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IFCar\Controllers;
+
+use DateTimeImmutable;
+use IFCar\App;
+use IFCar\Domain\DemoData;
+use IFCar\Domain\Ride;
+use IFCar\Domain\Rides;
+use IFCar\Domain\Users;
+use IFCar\Domain\Validator;
+use IFCar\Http\HttpException;
+use IFCar\Http\RateLimiter;
+use IFCar\Http\Request;
+use IFCar\Http\Response;
+
+final readonly class RideController extends Controller
+{
+    private Rides $rides;
+
+    public function __construct(App $app)
+    {
+        parent::__construct($app);
+        $this->rides = new Rides($app->pdo);
+    }
+
+    public function home(): Response
+    {
+        if ($this->app->user !== null) {
+            return Response::redirect('/caronas');
+        }
+        $this->refillDemo();
+
+        return $this->app->view('inicio', 'Caronas para o campus', ['rides' => $this->rides->upcoming(limit: 3)]);
+    }
+
+    public function index(Request $request): Response
+    {
+        $this->refillDemo();
+        $text = mb_substr($request->query('q'), 0, 80);
+        $date = $request->query('dia');
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+            $date = '';
+        }
+        $page = max(1, min(500, (int) $request->query('pagina')));
+        $rides = $this->rides->upcoming($text, $date, $page);
+
+        return $this->app->view('caronas', 'Próximas caronas', [
+            'rides' => array_slice($rides, 0, Rides::PER_PAGE),
+            'hasNext' => count($rides) > Rides::PER_PAGE,
+            'q' => $text, 'date' => $date, 'page' => $page,
+        ]);
+    }
+
+    public function createForm(): Response
+    {
+        return $this->formView(['car' => (string) $this->user()->car, 'seats' => '3']);
+    }
+
+    public function create(Request $request): Response
+    {
+        $v = new Validator();
+        $origin = $v->text('origin', $request->post('origin'), 3, 80, 'o local de saída');
+        $destination = $v->text('destination', $request->post('destination'), 3, 80, 'o destino');
+        $car = $v->text('car', $request->post('car'), 2, 60, 'o carro');
+        $notes = $v->text('notes', $request->post('notes'), 0, 280, 'observações');
+        $departsAt = $v->departure($request->post('date'), $request->post('time'));
+        $seats = $v->seats($request->post('seats'));
+        if (!isset($v->errors['destination']) && Rides::normalize($origin) === Rides::normalize($destination)) {
+            $v->errors['destination'] = 'O destino precisa ser diferente da saída.';
+        }
+        if ($v->errors !== [] || $departsAt === null) {
+            return $this->formView([
+                'origin' => $origin, 'destination' => $destination, 'car' => $car, 'notes' => $notes,
+                'date' => $request->post('date'), 'time' => $request->post('time'), 'seats' => $request->post('seats'),
+            ], $v->errors);
+        }
+        (new RateLimiter($this->app->pdo))->hit('ride:' . $this->user()->id, 20, 3600);
+        $id = $this->rides->create($this->user()->id, $origin, $destination, $departsAt, $seats, $car, $notes);
+        $this->app->session->flash('Carona publicada.');
+
+        return Response::redirect("/caronas/$id");
+    }
+
+    public function show(Request $request, int $id): Response
+    {
+        $ride = $this->ride($id);
+        $user = $this->user();
+        $passengers = $this->rides->passengers($id);
+        $isDriver = $ride->driverId === $user->id;
+        $isPassenger = in_array($user->id, array_column($passengers, 'id'), true);
+
+        return $this->app->view('carona', "$ride->origin a $ride->destination", [
+            'ride' => $ride,
+            'isDriver' => $isDriver,
+            'isPassenger' => $isPassenger,
+            // Contatos só chegam à tela de quem participa da carona.
+            'passengers' => $isDriver ? $passengers : [],
+            'driver' => $isPassenger ? (new Users($this->app->pdo))->find($ride->driverId) : null,
+        ]);
+    }
+
+    public function book(Request $request, int $id): Response
+    {
+        $this->ride($id);
+        $this->rides->book($id, $this->user()->id);
+        $this->app->session->flash('Vaga reservada. Combine os detalhes com quem dirige.');
+
+        return Response::redirect("/caronas/$id");
+    }
+
+    public function unbook(Request $request, int $id): Response
+    {
+        $this->ride($id);
+        $this->rides->unbook($id, $this->user()->id);
+        $this->app->session->flash('Reserva cancelada. A vaga voltou para a lista.');
+
+        return Response::redirect("/caronas/$id");
+    }
+
+    public function cancel(Request $request, int $id): Response
+    {
+        if ($this->ride($id)->driverId !== $this->user()->id) {
+            throw new HttpException(403, 'Só quem oferece a carona pode cancelá-la.');
+        }
+        $this->rides->cancel($id, $this->user()->id);
+        $this->app->session->flash('Carona cancelada. Avise os passageiros.');
+
+        return Response::redirect("/caronas/$id");
+    }
+
+    public function mine(): Response
+    {
+        return $this->app->view('minhas-viagens', 'Minhas viagens', [
+            'driving' => $this->rides->drivenBy($this->user()->id),
+            'riding' => $this->rides->bookedBy($this->user()->id),
+        ]);
+    }
+
+    private function ride(int $id): Ride
+    {
+        return $this->rides->find($id) ?? throw new HttpException(404, 'Esta carona não existe mais.');
+    }
+
+    private function refillDemo(): void
+    {
+        if ($this->app->config->demo) {
+            (new DemoData($this->app->pdo))->refill();
+        }
+    }
+
+    /**
+     * @param array<string, string> $old
+     * @param array<string, string> $errors
+     */
+    private function formView(array $old, array $errors = []): Response
+    {
+        return $this->app->view('nova-carona', 'Oferecer carona', ['old' => $old, 'errors' => $errors], $errors === [] ? 200 : 422);
+    }
+}

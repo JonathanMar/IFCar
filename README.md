@@ -1,327 +1,122 @@
-# 🚗 IFCar
+<div align="center">
 
-<p align="center">
-  <img src="img/logo.png" alt="IFCar Logo" width="180">
-</p>
+# IFCar
 
-<p align="center">
-  Plataforma de compartilhamento de caronas para estudantes e servidores do IFSULDEMINAS.
-</p>
+**Caronas entre estudantes e servidores do campus.**
+Quem dirige publica as vagas que sobram; quem precisa reserva a sua e combina o resto por mensagem.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/PHP-8.x-blue">
-  <img src="https://img.shields.io/badge/JavaScript-ES6-yellow">
-  <img src="https://img.shields.io/badge/MySQL-Compatible-green">
-  <img src="https://img.shields.io/badge/Status-Acadêmico-success">
-  <img src="https://img.shields.io/badge/License-MIT-lightgrey">
-</p>
+<sub>Campus carpooling web app · PHP 8.3+ without a framework, PostgreSQL, server-rendered HTML. Docs in Brazilian Portuguese.</sub>
 
----
+**[Abrir a demonstração](https://ifcar.vercel.app)** e escolher "Entrar como visitante"
 
-# 📖 Sobre o Projeto
+[![Testes](https://github.com/JonathanMar/IFCar/actions/workflows/testes.yml/badge.svg)](https://github.com/JonathanMar/IFCar/actions/workflows/testes.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green.svg)](LICENSE)
 
-O IFCar é uma plataforma web desenvolvida para facilitar o compartilhamento de caronas entre estudantes, professores e servidores do IFSULDEMINAS.
+<img src="docs/img/inicio.jpg" alt="Página inicial do IFCar: uma placa de rodovia verde mostra as próximas saídas, com destino e horário" width="100%">
 
-O sistema permite que usuários:
+<sub>Pessoas e caronas das telas são fictícias.</sub>
 
-- Cadastrem novas caronas;
-- Visualizem caronas disponíveis;
-- Reservem vagas em caronas existentes;
-- Cancelarem participações;
-- Realizem autenticação através de login seguro;
-- Gerenciem sessões de usuário.
+</div>
 
-O objetivo principal é reduzir custos de transporte, promover sustentabilidade e incentivar a integração da comunidade acadêmica.
+## O que é
 
----
+Fiz a primeira versão do IFCar em 2023, no começo da faculdade. Em 2026 voltei ao código, descobri que nem o login
+funcionava mais e refiz o projeto. A stack continua PHP e JavaScript puros; o que mudou foi o cuidado com regras de
+negócio, segurança, acessibilidade e testes.
 
-# ✨ Funcionalidades
+| Para quem | O que dá para fazer |
+|---|---|
+| **Quem dirige** | Publicar trajeto, horário, carro e vagas; ver quem reservou; cancelar até a hora da saída |
+| **Quem vai junto** | Buscar por cidade ou dia, reservar e desistir da vaga |
+| **Todos** | Ver o contato só de quem divide a carona; editar o perfil; excluir a conta e os dados |
 
-## 👤 Usuários
+<table>
+<tr>
+<td width="50%"><img src="docs/img/caronas.jpg" alt="Lista de próximas caronas com horário, trajeto, motorista e vagas"><br><b>Próximas caronas.</b> A busca ignora acentos e maiúsculas.</td>
+<td width="50%"><img src="docs/img/carona.jpg" alt="Detalhe da carona vista por quem dirige, com o contato do passageiro"><br><b>Detalhe.</b> O contato só aparece para quem participa.</td>
+</tr>
+</table>
 
-- Cadastro de conta
-- Login
-- Logout
-- Controle de sessão
+## O que mudou desde 2023
 
-## 🚘 Caronas
+| Antes | Agora |
+|---|---|
+| Login e cadastro respondiam 404: os arquivos mudaram de pasta e o JavaScript não | Fluxo completo coberto por testes |
+| Reservar percorria todas as caronas e gravava em uma o contador de outra | Um `UPDATE` condicional na carona escolhida, dentro de transação |
+| Ninguém sabia quem reservou: havia só um contador | Tabela de reservas, uma por pessoa e carona |
+| Rotas de carona não conferiam a sessão | Rotas privadas exigem login, e só quem oferece pode cancelar |
+| Senha do banco versionada no código | Configuração por variáveis de ambiente |
+| Texto do usuário impresso direto no HTML | Saída escapada e Content Security Policy sem código inline |
 
-- Cadastro de caronas
-- Visualização de caronas disponíveis
-- Aceitação de caronas
-- Cancelamento de participação
-- Controle de vagas disponíveis
+## Começar
 
-## 🔒 Segurança
-
-- Hash de senha utilizando BCrypt
-- Sessões PHP
-- Prepared Statements contra SQL Injection
-
----
-
-# 🏗️ Arquitetura
-
-```text
-Cliente (HTML/CSS/JS)
-        │
-        ▼
-PHP (API Backend)
-        │
-        ▼
-Banco de Dados MySQL
-```
-
----
-
-# 📂 Estrutura do Projeto
-
-```text
-IFCar/
-│
-├── css/
-│   └── style.css
-│
-├── img/
-│   ├── logo.png
-│   └── guarrita_01.jpg
-│
-├── js/
-│   ├── login.js
-│   ├── register.js
-│   ├── script.js
-│   ├── verificarSessao.js
-│   └── ...
-│
-├── php/
-│   ├── connection.php
-│   ├── queries.php
-│   ├── cadastra_carona.php
-│   ├── mostra_carona.php
-│   └── user/
-│       ├── login.php
-│       ├── create_account.php
-│       └── destroy_session.php
-│
-├── sql/
-│   ├── sql.sql
-│   └── postgre.sql
-│
-├── src/
-│   ├── login.html
-│   ├── formulario_criar_conta.html
-│   └── formulario_cadastro.html
-│
-└── index.html
-```
-
----
-
-# 🛠️ Tecnologias Utilizadas
-
-## Front-end
-
-- HTML5
-- CSS3
-- JavaScript (ES6)
-
-## Back-end
-
-- PHP
-
-## Banco de Dados
-
-- MySQL
-- PostgreSQL (estrutura alternativa)
-
-## Segurança
-
-- Password Hashing (BCrypt)
-- PHP Sessions
-- Prepared Statements
-
----
-
-# ⚙️ Instalação
-
-## 1. Clonar o repositório
+Com PHP 8.3+ (extensões `pdo_sqlite` e `mbstring`) e Composer:
 
 ```bash
 git clone https://github.com/JonathanMar/IFCar.git
-```
-
-## 2. Entrar no diretório
-
-```bash
 cd IFCar
+composer install
+composer demo     # opcional: cria pessoas e caronas fictícias
+composer start    # http://localhost:8000
 ```
 
-## 3. Criar banco de dados
+Ou com Docker e PostgreSQL: `docker compose up --build` e abra `http://localhost:8080`.
 
-Execute:
+As opções ficam em [`.env.example`](.env.example): banco, domínios de e-mail aceitos no cadastro e modo demonstração.
 
-```sql
-sql/sql.sql
+## Como funciona
+
+```mermaid
+flowchart LR
+    N[Navegador] --> I[public/index.php]
+    I --> A[App<br/>rotas, CSRF, login]
+    A --> C[Controllers]
+    C --> D[Domain<br/>regras e SQL]
+    D --> B[(PostgreSQL<br/>ou SQLite)]
+    C --> V[Views PHP]
 ```
 
-ou
+O `App` recebe um `Request` e devolve um `Response` sem tocar em `$_POST` ou `$_SESSION`. Por isso os testes exercitam a
+aplicação inteira, de rota a banco, sem subir servidor.
 
-```sql
-sql/postgre.sql
-```
+**A última vaga.** Ler o contador e gravar depois permite que duas pessoas levem o mesmo lugar. Aqui a condição vai no
+próprio `UPDATE ... WHERE seats_taken < seats`, e o banco serializa a disputa. Um teste põe oito processos atrás de uma
+vaga e confere que só um consegue, em SQLite e em PostgreSQL.
 
-dependendo do SGBD utilizado.
+## Segurança e privacidade
 
----
+- Senhas com bcrypt, limite de tentativas de login e a mesma resposta para conta inexistente e senha errada.
+- Token CSRF em todo `POST`; cookie de sessão `HttpOnly`, `SameSite=Lax` e `Secure` sob HTTPS.
+- Sessões no banco, com o identificador guardado como hash e trocado a cada login.
+- E-mail e telefone visíveis só entre quem divide a carona. A exclusão da conta apaga os dados e devolve as vagas.
 
-## 4. Configurar conexão
-
-Arquivo:
-
-```php
-php/connection.php
-```
-
-Exemplo:
-
-```php
-$host = "localhost";
-$connname = "IFcar";
-$user = "root";
-$password = "";
-```
-
----
-
-## 5. Iniciar servidor PHP
+## Testes
 
 ```bash
-php -S localhost:8000
+composer test       # PHPUnit
+composer analyse    # PHPStan, nível 8
 ```
 
----
+A cada pull request, o GitHub Actions roda os dois em PHP 8.3, 8.4 e 8.5, com SQLite e PostgreSQL, e sobe a imagem Docker
+para conferir se responde.
 
-## 6. Acessar aplicação
+## Publicar
 
-```text
-http://localhost:8000
-```
+O `Dockerfile` serve em qualquer hospedagem de contêiner. Defina `DATABASE_URL` com um PostgreSQL e, atrás de um proxy
+confiável, `TRUST_PROXY=1`. As tabelas são criadas na inicialização.
 
----
+Com `APP_DEMO=1` e sem `DATABASE_URL`, o contêiner usa um SQLite temporário: os dados somem quando ele reinicia e não são
+compartilhados entre instâncias.
 
-# 🗄️ Modelo de Dados
+## Limitações
 
-## users_tb
+- Não há recuperação de senha nem confirmação de e-mail, porque o projeto não envia mensagens. Restringir o domínio do
+  cadastro, portanto, não prova que o e-mail pertence à pessoa.
+- Quem dirige avisa os passageiros do cancelamento por conta própria.
 
-| Campo | Tipo |
-|---------|---------|
-| cod_user | INT |
-| email_user | VARCHAR |
-| password_user | VARCHAR |
+## Licença
 
-## rides_tb
+[MIT](LICENSE). A fonte Overpass usa a [SIL Open Font License](public/assets/fonts/OFL.txt). Projeto acadêmico
+independente, sem vínculo oficial com o IFSULDEMINAS.
 
-| Campo | Tipo |
-|---------|---------|
-| cod_ride | INT |
-| address_ride | VARCHAR |
-| time_ride | TIME |
-| max_quant_ride | INT |
-| accepted_ride | INT |
-| status_ride | INT |
-| date_ride | TIMESTAMP |
-
----
-
-# 🔄 Fluxo do Sistema
-
-```text
-Cadastro
-    │
-    ▼
-Login
-    │
-    ▼
-Sessão Ativa
-    │
-    ├── Cadastrar Carona
-    │
-    ├── Visualizar Caronas
-    │
-    ├── Aceitar Carona
-    │
-    └── Cancelar Carona
-```
-
----
-
-# 🚧 Melhorias Futuras
-
-- [ ] Perfil completo do usuário
-- [ ] Recuperação de senha
-- [ ] Geolocalização
-- [ ] Integração com Google Maps
-- [ ] Notificações em tempo real
-- [ ] Sistema de avaliações
-- [ ] Histórico de viagens
-- [ ] API REST
-
----
-
-# 📸 Capturas de Tela
-
-Adicionar imagens da aplicação:
-
-```text
-img/screenshots/
-```
-
-Exemplos:
-
-- Tela de Login
-- Cadastro
-- Listagem de Caronas
-- Cadastro de Carona
-
----
-
-# 🤝 Contribuição
-
-1. Faça um Fork do projeto
-2. Crie uma branch
-
-```bash
-git checkout -b feature/nova-funcionalidade
-```
-
-3. Commit
-
-```bash
-git commit -m "feat: adiciona nova funcionalidade"
-```
-
-4. Push
-
-```bash
-git push origin feature/nova-funcionalidade
-```
-
-5. Abra um Pull Request
-
----
-
-# 📄 Licença
-
-Este projeto está licenciado sob os termos da licença MIT.
-
----
-
-# 👨‍💻 Autor
-
-**Jonathan Marcon**
-
-Projeto desenvolvido para fins acadêmicos no curso de Ciência da Computação.
-
----
-
-⭐ Se este projeto foi útil para você, considere deixar uma estrela no repositório.
+Feito por [Jonathan Marcon](https://www.linkedin.com/in/jonathan-marcon/).

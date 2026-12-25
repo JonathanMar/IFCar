@@ -1,0 +1,22 @@
+# docker compose up --build  ->  http://localhost:8080
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8080:80"]
+    environment:
+      DATABASE_URL: postgresql://ifcar:somente-local@db:5432/ifcar
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ifcar
+      POSTGRES_PASSWORD: somente-local
+      POSTGRES_DB: ifcar
+    volumes: ["dados:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ifcar"]
+      interval: 3s
+      retries: 10
+volumes:
+  dados:
