@@ -6,31 +6,54 @@ namespace IFCar;
 
 final readonly class Config
 {
-    /** @param list<string> $emailDomains */
+    /**
+     * @param list<string> $emailDomains
+     * @param list<string> $adminEmails
+     */
     public function __construct(
         public ?string $databaseUrl = null,
         public string $sqlitePath = ':memory:',
         public array $emailDomains = [],
         public bool $demo = false,
         public bool $trustProxy = false,
+        public string $appUrl = 'http://localhost:8000',
+        public array $adminEmails = [],
+        public string $smtpHost = '',
+        public int $smtpPort = 587,
+        public string $smtpUser = '',
+        public string $smtpPassword = '',
+        public string $mailFrom = '',
     ) {
     }
 
     public static function fromEnv(string $root): self
     {
         self::loadDotEnv($root . '/.env');
-        $domains = array_map(
-            static fn (string $d): string => strtolower(ltrim(trim($d), '@')),
-            explode(',', self::env('ALLOWED_EMAIL_DOMAINS')),
-        );
+        $demo = self::env('APP_DEMO') === '1';
 
         return new self(
-            databaseUrl: self::env('DATABASE_URL') ?: null,
+            // A demonstração nunca toca no banco real, mesmo que ele esteja configurado.
+            databaseUrl: $demo ? null : (self::env('DATABASE_URL') ?: null),
             sqlitePath: self::env('SQLITE_PATH') ?: $root . '/var/ifcar.sqlite',
-            emailDomains: array_values(array_filter($domains, static fn (string $d): bool => $d !== '')),
-            demo: self::env('APP_DEMO') === '1',
+            emailDomains: array_map(static fn (string $d): string => ltrim($d, '@'), self::items('ALLOWED_EMAIL_DOMAINS')),
+            demo: $demo,
             trustProxy: self::env('TRUST_PROXY') === '1',
+            appUrl: rtrim(self::env('APP_URL') ?: 'http://localhost:8000', '/'),
+            adminEmails: self::items('ADMIN_EMAILS'),
+            smtpHost: self::env('SMTP_HOST'),
+            smtpPort: (int) (self::env('SMTP_PORT') ?: 587),
+            smtpUser: self::env('SMTP_USER'),
+            smtpPassword: self::env('SMTP_PASSWORD'),
+            mailFrom: self::env('MAIL_FROM'),
         );
+    }
+
+    /** @return list<string> itens separados por vírgula, em minúsculas */
+    private static function items(string $key): array
+    {
+        $items = array_map(static fn (string $v): string => strtolower(trim($v)), explode(',', self::env($key)));
+
+        return array_values(array_filter($items, static fn (string $v): bool => $v !== ''));
     }
 
     private static function env(string $key): string

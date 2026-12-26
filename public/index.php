@@ -8,6 +8,9 @@ use IFCar\Database;
 use IFCar\Http\DatabaseSessionHandler;
 use IFCar\Http\Request;
 use IFCar\Http\Session;
+use IFCar\Mail\FileMailer;
+use IFCar\Mail\NullMailer;
+use IFCar\Mail\SmtpMailer;
 
 // No servidor embutido do PHP, deixa os arquivos estáticos serem servidos diretamente.
 if (PHP_SAPI === 'cli-server' && is_file(__DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) {
@@ -36,7 +39,12 @@ try {
         'gc_maxlifetime' => DatabaseSessionHandler::TTL,
     ]);
 
-    $response = (new App($pdo, $config, new Session($_SESSION, native: true)))->handle($request);
+    $mailer = match (true) {
+        $config->demo => new NullMailer(),
+        $config->smtpHost !== '' => new SmtpMailer($config),
+        default => new FileMailer(dirname(__DIR__) . '/var/emails'),
+    };
+    $response = (new App($pdo, $config, new Session($_SESSION, native: true), $mailer))->handle($request);
     session_write_close();
     $response->send($request->https);
 } catch (Throwable $e) {

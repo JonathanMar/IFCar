@@ -15,9 +15,10 @@ final class HttpTest extends TestCase
     public function testCadastroPublicacaoEReservaDePontaAPonta(): void
     {
         $response = $this->post('/cadastro', [
-            'name' => 'Marina Alves', 'email' => 'Marina@Example.com', 'phone' => '(35) 99999-0000', 'password' => 'senha-segura',
+            'name' => 'Marina Alves', 'email' => 'Marina@Example.com', 'phone' => '(35) 99999-0000', 'password' => 'senha-segura', 'terms' => '1',
         ]);
-        self::assertSame('/caronas', $response->headers['Location']);
+        self::assertSame('/confirmar-email', $response->headers['Location']);
+        $this->users->verify($this->users->findByEmail('marina@example.com')->id ?? 0);
 
         $response = $this->post('/caronas/nova', $this->rideForm());
         self::assertMatchesRegularExpression('#^/caronas/\d+$#', $response->headers['Location']);
@@ -171,6 +172,7 @@ final class HttpTest extends TestCase
             'sem destino' => [['destination' => ''], 'Escolha na lista para onde'],
             'mesmo lugar' => [['origin' => 'Rodoviária'], 'diferente da saída'],
             'lugar fora da lista' => [['origin' => 'Guaxupé'], 'Escolha na lista de onde'],
+            'outro ponto sem dizer qual' => [['origin' => 'Outro ponto do campus'], 'Diga aqui qual é o ponto'],
             'sem passar pelo campus' => [['origin' => 'Igreja Matriz'], 'sair do campus ou chegar nele'],
         ];
     }
@@ -178,7 +180,7 @@ final class HttpTest extends TestCase
     public function testRestringeCadastroAoDominioInstitucional(): void
     {
         $config = new Config($this->config->databaseUrl, $this->config->sqlitePath, ['campus.edu.br']);
-        $form = ['name' => 'Ana Souza', 'password' => 'senha-segura'];
+        $form = ['name' => 'Ana Souza', 'password' => 'senha-segura', 'terms' => '1'];
         self::assertSame(422, $this->post('/cadastro', $form + ['email' => 'ana@gmail.com'], $config)->status);
         self::assertSame(422, $this->post('/cadastro', $form + ['email' => 'ana@falsocampus.edu.br'], $config)->status);
         self::assertSame(303, $this->post('/cadastro', $form + ['email' => 'ana@campus.edu.br'], $config)->status);

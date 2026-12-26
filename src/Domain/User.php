@@ -13,7 +13,15 @@ final readonly class User
         public ?string $phone,
         public ?string $car,
         public string $passwordHash,
+        public bool $verified,
+        public bool $suspended,
     ) {
+    }
+
+    /** Muda junto com a senha: trocar a senha encerra as sessões abertas em outros aparelhos. */
+    public function sessionStamp(): string
+    {
+        return substr(hash('sha256', $this->passwordHash), 0, 32);
     }
 
     /** @param array<string, string|int|null> $row */
@@ -26,6 +34,8 @@ final readonly class User
             $row['phone'] === null ? null : (string) $row['phone'],
             $row['car'] === null ? null : (string) $row['car'],
             (string) $row['password_hash'],
+            $row['verified_at'] !== null,
+            $row['suspended_at'] !== null,
         );
     }
 }

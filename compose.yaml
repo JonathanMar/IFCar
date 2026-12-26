@@ -1,10 +1,15 @@
-# docker compose up --build  ->  http://localhost:8080
+# docker compose up --build  ->  http://localhost:8080 (e-mails em http://localhost:8025)
 services:
   app:
     build: .
     ports: ["127.0.0.1:8080:80"]
     environment:
       DATABASE_URL: postgresql://ifcar:somente-local@db:5432/ifcar
+      APP_URL: http://localhost:8080
+      SMTP_HOST: email
+      SMTP_PORT: 1025
+      MAIL_FROM: ifcar@example.com
+      ADMIN_EMAILS: admin@example.com
     depends_on:
       db: { condition: service_healthy }
   db:
@@ -18,5 +23,8 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ifcar"]
       interval: 3s
       retries: 10
+  email:
+    image: axllent/mailpit
+    ports: ["127.0.0.1:8025:8025"]
 volumes:
   dados:

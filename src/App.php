@@ -6,7 +6,9 @@ namespace IFCar;
 
 use IFCar\Controllers\AccountController;
 use IFCar\Controllers\AuthController;
+use IFCar\Controllers\PasswordController;
 use IFCar\Controllers\RideController;
+use IFCar\Controllers\SafetyController;
 use IFCar\Domain\DomainException;
 use IFCar\Domain\User;
 use IFCar\Domain\Users;
@@ -14,6 +16,9 @@ use IFCar\Http\HttpException;
 use IFCar\Http\Request;
 use IFCar\Http\Response;
 use IFCar\Http\Session;
+use IFCar\Mail\Mailer;
+use IFCar\Mail\Notices;
+use IFCar\Mail\NullMailer;
 use PDO;
 
 /** Recebe uma requisição e devolve uma resposta. Não toca em superglobais, o que permite testar por inteiro. */
@@ -23,14 +28,30 @@ final class App
     private const PRIVATE = true;
 
     public readonly ?User $user;
+    public readonly Notices $notices;
 
     public function __construct(
         public readonly PDO $pdo,
         public readonly Config $config,
         public readonly Session $session,
+        Mailer $mailer = new NullMailer(),
     ) {
+        $this->notices = new Notices($mailer, $config->appUrl);
         $id = $session->userId();
-        $this->user = $id === null ? null : (new Users($pdo))->find($id);
+        $user = $id === null ? null : (new Users($pdo))->find($id);
+        // Senha trocada ou conta suspensa derrubam as sessões que já estavam abertas.
+        $this->user = $user !== null && !$user->suspended && $session->stampMatches($user->sessionStamp()) ? $user : null;
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->user !== null && $this->user->verified && in_array($this->user->email, $this->config->adminEmails, true);
+    }
+
+    /** A demonstração não envia mensagens, então lá não há o que confirmar. */
+    public function mustConfirmEmail(): bool
+    {
+        return $this->user !== null && !$this->user->verified && !$this->config->demo;
     }
 
     public function handle(Request $request): Response
@@ -42,7 +63,11 @@ final class App
         } catch (DomainException $e) {
             $this->session->flash($e->getMessage(), 'erro');
 
-            return Response::redirect(preg_match('#^/caronas/\d+#', $request->path, $m) === 1 ? $m[0] : '/perfil');
+            return Response::redirect(match (true) {
+                preg_match('#^/caronas/\d+#', $request->path, $m) === 1 => $m[0],
+                $request->path === '/confirmar-email' => '/confirmar-email',
+                default => '/perfil',
+            });
         } catch (\Throwable $e) {
             // O detalhe vai só para o log; a pessoa recebe uma mensagem genérica.
             error_log((string) $e);
@@ -57,6 +82,8 @@ final class App
         $auth = new AuthController($this);
         $rides = new RideController($this);
         $account = new AccountController($this);
+        $password = new PasswordController($this);
+        $safety = new SafetyController($this);
 
         $routes = [
             ['GET', '/', self::PUBLIC, $rides->home(...)],
@@ -66,6 +93,16 @@ final class App
             ['POST', '/visitante', self::PUBLIC, $auth->visitor(...)],
             ['GET', '/cadastro', self::PUBLIC, $auth->registerForm(...)],
             ['POST', '/cadastro', self::PUBLIC, $auth->register(...)],
+            ['GET', '/esqueci-a-senha', self::PUBLIC, $password->forgotForm(...)],
+            ['POST', '/esqueci-a-senha', self::PUBLIC, $password->forgot(...)],
+            ['GET', '/redefinir-senha', self::PUBLIC, $password->resetForm(...)],
+            ['POST', '/redefinir-senha', self::PUBLIC, $password->reset(...)],
+            ['GET', '/confirmar-email', self::PRIVATE, $password->pending(...)],
+            ['POST', '/confirmar-email', self::PRIVATE, $password->resend(...)],
+            ['GET', '/confirmar-email/link', self::PUBLIC, $password->confirmForm(...)],
+            ['POST', '/confirmar-email/link', self::PUBLIC, $password->confirm(...)],
+            ['GET', '/termos', self::PUBLIC, fn (): Response => $this->view('termos', 'Termos de uso')],
+            ['GET', '/privacidade', self::PUBLIC, fn (): Response => $this->view('privacidade', 'Privacidade')],
             ['POST', '/sair', self::PRIVATE, $auth->logout(...)],
             ['GET', '/caronas', self::PRIVATE, $rides->index(...)],
             ['GET', '/caronas/nova', self::PRIVATE, $rides->createForm(...)],
@@ -74,10 +111,17 @@ final class App
             ['POST', '/caronas/{id}/reservar', self::PRIVATE, $rides->book(...)],
             ['POST', '/caronas/{id}/desistir', self::PRIVATE, $rides->unbook(...)],
             ['POST', '/caronas/{id}/cancelar', self::PRIVATE, $rides->cancel(...)],
+            ['GET', '/caronas/{id}/denunciar', self::PRIVATE, $safety->reportForm(...)],
+            ['POST', '/caronas/{id}/denunciar', self::PRIVATE, $safety->report(...)],
             ['GET', '/minhas-viagens', self::PRIVATE, $rides->mine(...)],
             ['GET', '/perfil', self::PRIVATE, $account->form(...)],
             ['POST', '/perfil', self::PRIVATE, $account->update(...)],
+            ['POST', '/perfil/senha', self::PRIVATE, $account->changePassword(...)],
             ['POST', '/perfil/excluir', self::PRIVATE, $account->delete(...)],
+            ['GET', '/admin', self::PRIVATE, $safety->admin(...)],
+            ['POST', '/admin/pessoas/{id}/suspender', self::PRIVATE, $safety->suspend(...)],
+            ['POST', '/admin/pessoas/{id}/reativar', self::PRIVATE, $safety->reactivate(...)],
+            ['POST', '/admin/denuncias/{id}/arquivar', self::PRIVATE, $safety->resolve(...)],
         ];
 
         $pathExists = false;
@@ -114,6 +158,9 @@ final class App
             'title' => $title,
             'user' => $this->user,
             'demo' => $this->config->demo,
+            'isAdmin' => $this->isAdmin(),
+            'mustConfirm' => $this->mustConfirmEmail(),
+            'contact' => $this->config->mailFrom,
             'csrf' => $this->session->csrfToken(),
             'flash' => $this->session->takeFlash(),
         ]), $status);

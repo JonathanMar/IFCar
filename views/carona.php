@@ -57,5 +57,6 @@ $contato = static function (IFCar\Domain\User $p): void { ?>
             <button class="<?= $class ?>"><?= $label ?></button>
         </form>
         <?php endif; endif ?>
+        <?php if ($isPassenger || ($isDriver && $passengers !== [])): ?><a class="tap" href="/caronas/<?= $ride->id ?>/denunciar">Denunciar um problema</a><?php endif ?>
     </aside>
 </article>

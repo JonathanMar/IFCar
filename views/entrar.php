@@ -8,7 +8,8 @@
         <?php $campo('password', 'Senha', $old, $errors, ['type' => 'password', 'autocomplete' => 'current-password', 'required' => true]) ?>
         <button class="btn">Entrar</button>
     </form>
-    <p>Ainda não tem conta? <a href="/cadastro">Criar conta</a></p>
+    <p><a class="tap" href="/esqueci-a-senha">Esqueci a senha</a></p>
+    <p>Ainda não tem conta? <a class="tap" href="/cadastro">Criar conta</a></p>
     <?php if ($demo): ?>
     <form method="post" action="/visitante" class="aside"><input type="hidden" name="_csrf" value="<?= e($csrf) ?>"><p>Só quer conhecer?</p><button class="btn btn-quiet">Entrar como visitante</button></form>
     <?php endif ?>

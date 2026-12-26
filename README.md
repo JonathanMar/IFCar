@@ -31,7 +31,10 @@ negócio, segurança, acessibilidade e testes.
 |---|---|
 | **Quem dirige** | Publicar trajeto, horário, carro e vagas; ver quem reservou; cancelar até a hora da saída |
 | **Quem vai junto** | Filtrar por saída, destino e dia, reservar e desistir da vaga |
-| **Todos** | Ver o contato só de quem divide a carona; editar o perfil; excluir a conta e os dados |
+| **Todos** | Ver o contato só de quem divide a carona; recuperar a senha; denunciar um problema; excluir a conta e os dados |
+| **Quem administra** | Analisar denúncias e suspender contas |
+
+As regras e os critérios de aceite estão em [`docs/produto.md`](docs/produto.md).
 
 <table>
 <tr>
@@ -66,9 +69,11 @@ composer demo     # opcional: cria pessoas e caronas fictícias
 composer start    # http://localhost:8000
 ```
 
-Ou com Docker e PostgreSQL: `docker compose up --build` e abra `http://localhost:8080`.
+Ou com Docker e PostgreSQL: `docker compose up --build` e abra `http://localhost:8080`. Os e-mails ficam em
+`http://localhost:8025`.
 
-As opções ficam em [`.env.example`](.env.example): banco, domínios de e-mail aceitos no cadastro e modo demonstração.
+As opções ficam em [`.env.example`](.env.example): banco, envio de e-mail, domínios aceitos no
+cadastro e modo demonstração. Sem servidor de e-mail, as mensagens são gravadas em `var/emails`.
 
 ## Como funciona
 
@@ -85,7 +90,7 @@ flowchart LR
 O `App` recebe um `Request` e devolve um `Response` sem tocar em `$_POST` ou `$_SESSION`. Por isso os testes exercitam a
 aplicação inteira, de rota a banco, sem subir servidor.
 
-**Os pontos.** Ficam em [`src/Domain/Places.php`](src/Domain/Places.php), são 38 no campus e 6 na cidade, com nomes do
+**Os pontos.** Ficam em [`src/Domain/Places.php`](src/Domain/Places.php), são 39 no campus e 6 na cidade, com nomes do
 OpenStreetMap (© colaboradores, ODbL) e de documentos do campus. Para usar o IFCar em outro lugar, troque as listas.
 
 **No telefone.** É onde o app é usado: o menu fica embaixo, ao alcance do polegar, e dá para instalar na tela inicial.
@@ -97,9 +102,13 @@ vaga e confere que só um consegue, em SQLite e em PostgreSQL.
 ## Segurança e privacidade
 
 - Senhas com bcrypt, limite de tentativas de login e a mesma resposta para conta inexistente e senha errada.
+- Confirmação de e-mail e recuperação de senha com links de uso único, que expiram e ficam no banco só como hash.
+- Trocar a senha encerra as sessões dos outros aparelhos.
 - Token CSRF em todo `POST`; cookie de sessão `HttpOnly`, `SameSite=Lax` e `Secure` sob HTTPS.
 - Sessões no banco, com o identificador guardado como hash e trocado a cada login.
 - E-mail e telefone visíveis só entre quem divide a carona. A exclusão da conta apaga os dados e devolve as vagas.
+- Dados antigos são descartados: caronas em 90 dias, contas não confirmadas em 7.
+- Denúncias chegam a quem administra, que pode suspender contas.
 
 ## Testes
 
@@ -113,18 +122,28 @@ para conferir se responde.
 
 ## Publicar
 
-O `Dockerfile` serve em qualquer hospedagem de contêiner. Defina `DATABASE_URL` com um PostgreSQL e, atrás de um proxy
-confiável, `TRUST_PROXY=1`. As tabelas são criadas na inicialização.
+O `Dockerfile` serve em qualquer hospedagem de contêiner. As tabelas são criadas na inicialização. Fora da
+demonstração, o contêiner só sobe com:
 
-Com `APP_DEMO=1` e sem `DATABASE_URL`, o contêiner usa um SQLite temporário: os dados somem quando ele reinicia e não são
+| Variável | Para quê |
+|---|---|
+| `DATABASE_URL` | PostgreSQL permanente |
+| `APP_URL` | Endereço público, usado nos links dos e-mails |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Envio de e-mail |
+| `MAIL_FROM` | Remetente e contato público |
+| `ADMIN_EMAILS` | Quem recebe denúncias e abre `/admin` |
+
+Use também `TRUST_PROXY=1` atrás de um proxy confiável e `ALLOWED_EMAIL_DOMAINS` para aceitar só e-mails institucionais.
+
+Com `APP_DEMO=1`, o contêiner ignora o banco real, não envia e-mails e usa um SQLite temporário: os dados somem quando ele reinicia e não são
 compartilhados entre instâncias.
 
 ## Limitações
 
-- Não há recuperação de senha nem confirmação de e-mail, porque o projeto não envia mensagens. Restringir o domínio do
-  cadastro, portanto, não prova que o e-mail pertence à pessoa.
-- Os nomes dos pontos vieram de mapas e páginas públicas, sem conferência no local.
-- Quem dirige avisa os passageiros do cancelamento por conta própria.
+- O IFCar confirma que a pessoa tem acesso ao e-mail, mas não verifica identidade, habilitação nem veículo.
+- Os nomes dos pontos vieram de mapas e páginas públicas, sem conferência no local. Para o que faltar, há "Outro ponto do
+  campus".
+- Os termos e a política de privacidade foram escritos para este projeto e não passaram por revisão jurídica.
 
 ## Licença
 

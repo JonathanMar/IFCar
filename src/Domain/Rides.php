@@ -83,6 +83,12 @@ final readonly class Rides
     }
 
     /** @return list<Ride> */
+    public function openDrivenBy(int $userId): array
+    {
+        return $this->many(self::SELECT . "WHERE r.driver_id = ? AND r.status = 'active' AND r.departs_at > ?", [$userId, self::now()]);
+    }
+
+    /** @return list<Ride> */
     public function bookedBy(int $userId): array
     {
         return $this->many(
