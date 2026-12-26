@@ -28,7 +28,7 @@ jobs:
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U ifcar" --health-interval 3s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -51,7 +51,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t ifcar .
       - name: Não sobe em produção sem banco e e-mail
         run: '! timeout 20 docker run --rm ifcar && docker run --rm ifcar 2>&1 | grep "Defina DATABASE_URL"'
