@@ -10,6 +10,7 @@ use IFCar\Domain\DemoData;
 use IFCar\Domain\Places;
 use IFCar\Domain\Ride;
 use IFCar\Domain\Rides;
+use IFCar\Domain\User;
 use IFCar\Domain\Users;
 use IFCar\Domain\Validator;
 use IFCar\Http\HttpException;
@@ -59,6 +60,9 @@ final readonly class RideController extends Controller
 
     public function createForm(): Response
     {
+        if ($this->app->mustConfirmEmail()) {
+            return Response::redirect('/confirmar-email');
+        }
         // A maioria das caronas é para daqui a pouco: sugere sair em 15 minutos, em horário redondo.
         $soon = intdiv(time() + 15 * 60 + 299, 300) * 300;
 
@@ -69,12 +73,16 @@ final readonly class RideController extends Controller
 
     public function create(Request $request): Response
     {
+        if ($this->app->mustConfirmEmail()) {
+            return Response::redirect('/confirmar-email');
+        }
         $v = new Validator();
         $origin = $request->post('origin');
         $destination = $request->post('destination');
         $v->route($origin, $destination);
         $car = $v->text('car', $request->post('car'), 2, 60, 'o veículo');
         $notes = $v->text('notes', $request->post('notes'), 0, 280, 'observações');
+        $v->meetingPoint($origin, $destination, $notes);
         $departsAt = $v->departure($request->post('date'), $request->post('time'));
         $seats = $v->seats($request->post('seats'));
         $phone = $v->phone($request->post('phone'));
@@ -125,7 +133,10 @@ final readonly class RideController extends Controller
 
     public function book(Request $request, int $id): Response
     {
-        $this->ride($id);
+        $ride = $this->ride($id);
+        if ($this->app->mustConfirmEmail()) {
+            return Response::redirect('/confirmar-email');
+        }
         $v = new Validator();
         $phone = $v->phone($request->post('phone'));
         if ($v->errors !== []) {
@@ -133,6 +144,7 @@ final readonly class RideController extends Controller
         }
         $this->rides->book($id, $this->user()->id);
         $this->savePhone($phone);
+        $this->tellDriver($ride, $this->app->notices->booked(...));
         $this->app->session->flash('Vaga reservada. Combine os detalhes com quem dirige.');
 
         return Response::redirect("/caronas/$id");
@@ -140,8 +152,9 @@ final readonly class RideController extends Controller
 
     public function unbook(Request $request, int $id): Response
     {
-        $this->ride($id);
+        $ride = $this->ride($id);
         $this->rides->unbook($id, $this->user()->id);
+        $this->tellDriver($ride, $this->app->notices->unbooked(...));
         $this->app->session->flash('Reserva cancelada. A vaga voltou para a lista.');
 
         return Response::redirect("/caronas/$id");
@@ -149,11 +162,18 @@ final readonly class RideController extends Controller
 
     public function cancel(Request $request, int $id): Response
     {
-        if ($this->ride($id)->driverId !== $this->user()->id) {
+        $ride = $this->ride($id);
+        if ($ride->driverId !== $this->user()->id) {
             throw new HttpException(403, 'Só quem oferece a carona pode cancelá-la.');
         }
         $this->rides->cancel($id, $this->user()->id);
-        $this->app->session->flash('Carona cancelada. Avise os passageiros.');
+        $passengers = $this->rides->passengers($id);
+        $sent = array_map(fn (User $p): bool => $this->app->notices->rideCancelled($p, $ride), $passengers);
+        $this->app->session->flash(match (true) {
+            $passengers === [] => 'Carona cancelada.',
+            $this->app->config->demo, in_array(false, $sent, true) => 'Carona cancelada. Avise os passageiros pelo telefone.',
+            default => 'Carona cancelada. Os passageiros receberam um e-mail.',
+        });
 
         return Response::redirect("/caronas/$id");
     }
@@ -171,6 +191,15 @@ final readonly class RideController extends Controller
     {
         if ($phone !== null && $this->user()->phone === null) {
             (new Users($this->app->pdo))->setPhone($this->user()->id, $phone);
+        }
+    }
+
+    /** @param callable(User, User, Ride): bool $notice */
+    private function tellDriver(Ride $ride, callable $notice): void
+    {
+        $driver = (new Users($this->app->pdo))->find($ride->driverId);
+        if ($driver !== null) {
+            $notice($driver, $this->user(), $ride);
         }
     }
 

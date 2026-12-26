@@ -24,6 +24,7 @@ final class Places
             'Estação de Tratamento de Água',
             'Pavilhão Administrativo',
             'Registros Acadêmicos',
+            'Outro ponto do campus',
         ],
         'Salas e biblioteca' => [
             'Biblioteca Monteiro Lobato',
@@ -54,7 +55,7 @@ final class Places
         ],
         'Esporte e moradia' => [
             'Campo de futebol',
-            'CeCAES (Educação Física)',
+            'CeCAES',
             'Moradia Estudantil',
             'Poliesportivo',
             'Quadrinha',
@@ -70,6 +71,12 @@ final class Places
         'Praça São Judas Tadeu',
         'Outro ponto da cidade',
     ];
+
+    /** "Outro ponto" só ajuda se a pessoa disser qual é. */
+    public static function needsNote(string $place): bool
+    {
+        return str_starts_with($place, 'Outro ponto');
+    }
 
     /** @return array<string, list<string>> */
     public static function groups(): array

@@ -23,11 +23,19 @@ final class Session
         return is_int($id) ? $id : null;
     }
 
+    public function stampMatches(string $stamp): bool
+    {
+        $current = $this->data['stamp'] ?? null;
+
+        return is_string($current) && hash_equals($stamp, $current);
+    }
+
     /** Troca o ID no login para impedir fixação de sessão. */
-    public function login(int $userId): void
+    public function login(int $userId, string $stamp): void
     {
         $this->reset();
         $this->data['user_id'] = $userId;
+        $this->data['stamp'] = $stamp;
     }
 
     public function logout(): void

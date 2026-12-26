@@ -39,7 +39,7 @@ final readonly class DemoData
             [0, $gate, $vet, 'tomorrow 07:00', 4, '', 1],
             [1, $food, $center, 'tomorrow 12:40', 4, 'Volto para o campus às 13:30.', 0],
             [4, $vet, $food, 'tomorrow 11:20', 3, '', 1],
-            [3, 'CeCAES (Educação Física)', $food, 'tomorrow 11:40', 3, 'Espero no portão.', 0],
+            [3, 'CeCAES', $food, 'tomorrow 11:40', 3, 'Espero no portão.', 0],
         ];
         $known = array_map(static fn (Ride $r): string => $r->origin . $r->destination . $r->departsAt->format('c'), $rides->upcoming());
         foreach ($plan as [$driver, $from, $to, $when, $seats, $notes, $taken]) {

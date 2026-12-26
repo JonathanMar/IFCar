@@ -6,6 +6,7 @@ namespace IFCar\Controllers;
 
 use IFCar\Domain\Users;
 use IFCar\Domain\Validator;
+use IFCar\Http\RateLimiter;
 use IFCar\Http\Request;
 use IFCar\Http\Response;
 
@@ -13,13 +14,19 @@ final readonly class AccountController extends Controller
 {
     public function form(): Response
     {
+        return $this->app->view('perfil', 'Perfil', ['old' => $this->current()]);
+    }
+
+    /** @return array<string, string> */
+    private function current(): array
+    {
         $user = $this->user();
 
-        return $this->app->view('perfil', 'Perfil', ['old' => [
+        return [
             'name' => $user->name,
             'phone' => $user->phone === null ? '' : telefone($user->phone),
             'car' => (string) $user->car,
-        ]]);
+        ];
     }
 
     public function update(Request $request): Response
@@ -36,6 +43,29 @@ final readonly class AccountController extends Controller
         }
         (new Users($this->app->pdo))->update($this->user()->id, $name, $phone, $car === '' ? null : $car);
         $this->app->session->flash('Alterações salvas.');
+
+        return Response::redirect('/perfil');
+    }
+
+    public function changePassword(Request $request): Response
+    {
+        $user = $this->user();
+        (new RateLimiter($this->app->pdo))->hit("password:$user->id", 8);
+        $users = new Users($this->app->pdo);
+        $v = new Validator();
+        $new = $request->rawPost('password');
+        $v->password($new);
+        if ($users->authenticate($user->email, $request->rawPost('current')) === null) {
+            $v->errors['current'] = 'A senha atual não confere.';
+        }
+        if ($v->errors !== []) {
+            return $this->app->view('perfil', 'Perfil', ['old' => $this->current(), 'errors' => $v->errors], 422);
+        }
+        $users->setPassword($user->id, $new);
+        $updated = $users->find($user->id) ?? $user;
+        $this->app->session->login($updated->id, $updated->sessionStamp());
+        $this->app->notices->passwordChanged($updated);
+        $this->app->session->flash('Senha alterada. Os outros aparelhos foram desconectados.');
 
         return Response::redirect('/perfil');
     }

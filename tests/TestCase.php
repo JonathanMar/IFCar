@@ -22,6 +22,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     protected Users $users;
     protected Rides $rides;
     protected Config $config;
+    protected ArrayMailer $mailer;
     private string $sqlite;
 
     /** @var array<mixed> */
@@ -34,13 +35,14 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         $this->config = new Config(getenv('TEST_DATABASE_URL') ?: null, $this->sqlite);
         $this->pdo = Database::connect($this->config);
         if ($this->config->databaseUrl !== null) {
-            $this->pdo->exec('DROP TABLE IF EXISTS bookings, rides, users, sessions, rate_limits');
+            $this->pdo->exec('DROP TABLE IF EXISTS tokens, reports, bookings, rides, users, sessions, rate_limits');
         }
         Database::migrate($this->pdo);
         // Custo mínimo só para criar pessoas depressa; o login via HTTP usa o custo real.
         $this->users = new Users($this->pdo, bcryptCost: 4);
         $this->rides = new Rides($this->pdo);
         $this->session = [];
+        $this->mailer = new ArrayMailer();
     }
 
     protected function tearDown(): void
@@ -51,7 +53,10 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 
     protected function user(string $name = 'Ana Souza', ?string $phone = null): int
     {
-        return $this->users->create($name, bin2hex(random_bytes(5)) . '@example.com', 'senha-segura', $phone, 'Gol branco');
+        $id = $this->users->create($name, bin2hex(random_bytes(5)) . '@example.com', 'senha-segura', $phone, 'Gol branco');
+        $this->users->verify($id);
+
+        return $id;
     }
 
     protected function ride(int $driver, int $seats = 2, string $from = 'Guarita', string $to = 'Rodoviária', string $when = '+1 day'): int
@@ -81,11 +86,12 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 
     protected function send(Request $request, ?Config $config = null): Response
     {
-        return (new App($this->pdo, $config ?? $this->config, new Session($this->session)))->handle($request);
+        return (new App($this->pdo, $config ?? $this->config, new Session($this->session), $this->mailer))->handle($request);
     }
 
     protected function loginAs(int $id): void
     {
-        $this->session = ['user_id' => $id];
+        $this->session = [];
+        (new Session($this->session))->login($id, $this->users->find($id)?->sessionStamp() ?? '');
     }
 }

@@ -52,6 +52,18 @@ final class Database
             throw new RuntimeException("Schema não encontrado para $driver.");
         }
         $pdo->exec($sql);
+
+        // Bancos criados antes destas colunas existirem.
+        $columns = $pdo->query('SELECT * FROM users LIMIT 0');
+        $existing = [];
+        for ($i = 0; $columns !== false && $i < $columns->columnCount(); $i++) {
+            $existing[] = $columns->getColumnMeta($i)['name'] ?? '';
+        }
+        foreach (['verified_at', 'suspended_at'] as $column) {
+            if (!in_array($column, $existing, true)) {
+                $pdo->exec("ALTER TABLE users ADD COLUMN $column TIMESTAMP");
+            }
+        }
     }
 
     /**

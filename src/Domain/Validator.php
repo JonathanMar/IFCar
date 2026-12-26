@@ -76,6 +76,13 @@ final class Validator
         }
     }
 
+    public function meetingPoint(string $origin, string $destination, string $notes): void
+    {
+        if ($notes === '' && (Places::needsNote($origin) || Places::needsNote($destination))) {
+            $this->errors['notes'] = 'Diga aqui qual é o ponto, para ninguém se perder.';
+        }
+    }
+
     public function departure(string $date, string $time): ?DateTimeImmutable
     {
         $value = DateTimeImmutable::createFromFormat('!Y-m-d H:i', "$date $time");

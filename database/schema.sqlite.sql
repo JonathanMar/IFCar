@@ -5,7 +5,9 @@ CREATE TABLE IF NOT EXISTS users (
     phone         VARCHAR(11),
     car           VARCHAR(60),
     password_hash VARCHAR(255) NOT NULL,
-    created_at    TIMESTAMP    NOT NULL
+    created_at    TIMESTAMP    NOT NULL,
+    verified_at   TIMESTAMP,
+    suspended_at  TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS rides (
@@ -30,6 +32,25 @@ CREATE TABLE IF NOT EXISTS bookings (
     PRIMARY KEY (ride_id, passenger_id)
 );
 
+-- Links de uso único: confirmação de e-mail e nova senha.
+CREATE TABLE IF NOT EXISTS tokens (
+    id         CHAR(64)    PRIMARY KEY,
+    user_id    BIGINT      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose    VARCHAR(10) NOT NULL,
+    expires_at BIGINT      NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    reporter_id BIGINT       REFERENCES users(id) ON DELETE SET NULL,
+    reported_id BIGINT       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    ride_id     BIGINT       REFERENCES rides(id) ON DELETE SET NULL,
+    reason      VARCHAR(20)  NOT NULL,
+    details     VARCHAR(500) NOT NULL,
+    created_at  TIMESTAMP    NOT NULL,
+    resolved_at TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS sessions (
     id         CHAR(64) PRIMARY KEY,
     data       TEXT     NOT NULL,
@@ -45,3 +66,5 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 CREATE INDEX IF NOT EXISTS rides_status_departs_idx ON rides (status, departs_at);
 CREATE INDEX IF NOT EXISTS rides_driver_idx ON rides (driver_id);
 CREATE INDEX IF NOT EXISTS bookings_passenger_idx ON bookings (passenger_id);
+CREATE INDEX IF NOT EXISTS tokens_user_idx ON tokens (user_id);
+CREATE INDEX IF NOT EXISTS reports_open_idx ON reports (resolved_at, created_at);

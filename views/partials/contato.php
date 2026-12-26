@@ -1,0 +1,1 @@
+<?php if ($contact !== ''): ?><a href="mailto:<?= e($contact) ?>"><?= e($contact) ?></a><?php else: ?><a href="https://github.com/JonathanMar/IFCar/issues">página do projeto no GitHub</a><?php endif ?>

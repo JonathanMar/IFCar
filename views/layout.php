@@ -42,10 +42,14 @@
 <?php if ($flash): ?>
     <p class="flash <?= $flash['type'] === 'erro' ? 'flash-error' : '' ?>" role="<?= $flash['type'] === 'erro' ? 'alert' : 'status' ?>"><?= e($flash['message']) ?></p>
 <?php endif ?>
+<?php if ($mustConfirm && $title !== 'Confirme seu e-mail' && $title !== 'Confirmar e-mail'): ?>
+    <p class="flash">Falta confirmar seu e-mail para reservar ou oferecer. <a href="/confirmar-email">Confirmar agora</a></p>
+<?php endif ?>
 <?= $content ?>
 </main>
 <footer class="wrap foot">
     <p>Projeto acadêmico de código aberto, sem vínculo oficial com o IFSULDEMINAS. <a href="https://github.com/JonathanMar/IFCar">Código no GitHub</a></p>
+    <p class="legal"><a href="/termos">Termos de uso</a> <a href="/privacidade">Privacidade</a></p>
 </footer>
 </body>
 </html>
