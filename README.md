@@ -150,6 +150,12 @@ compartilhados entre instâncias.
   campus".
 - Os termos e a política de privacidade foram escritos para este projeto e não passaram por revisão jurídica.
 
+## Contribuir
+
+Correções, novos pontos de carona, acessibilidade e documentação são bem-vindos. Veja o
+[CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Encontrou uma falha de segurança?
+Não abra issue pública: siga o [SECURITY.md](SECURITY.md).
+
 ## Licença
 
 [MIT](LICENSE). A fonte Overpass usa a [SIL Open Font License](public/assets/fonts/OFL.txt). Projeto acadêmico
