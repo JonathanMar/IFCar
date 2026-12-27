@@ -70,6 +70,13 @@ composer start    # http://localhost:8000
 Ou com Docker e PostgreSQL: `docker compose up --build` e abra `http://localhost:8080`. Os e-mails ficam em
 `http://localhost:8025`.
 
+Não há demonstração hospedada. Para ver o IFCar com dados fictícios e o botão "Entrar como visitante", só com Docker:
+
+```bash
+docker build -t ifcar .
+docker run --rm -p 127.0.0.1:8080:80 -e APP_DEMO=1 ifcar    # http://localhost:8080
+```
+
 As opções ficam em [`.env.example`](.env.example): banco, envio de e-mail, domínios aceitos no
 cadastro e modo demonstração. Sem servidor de e-mail, as mensagens são gravadas em `var/emails`.
 
